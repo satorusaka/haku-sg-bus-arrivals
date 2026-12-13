@@ -47,24 +47,33 @@ Haku's docs say external adapter secrets live with the adapter operator. So:
 
 ## LTA DataMall facts
 
-Checked 13 Dec 2026 from DataMall's dataset pages and Terms of Service; to verify against the current API User Guide with a real key during build (DataMall blocks automated fetches of the PDF).
+Checked against the LTA DataMall API User Guide v6.11 (30 Oct 2026) and the API Terms of Service.
 
 | | |
 | --- | --- |
-| Arrivals | `GET https://datamall2.mytransport.sg/ltaodataservice/v3/BusArrival?BusStopCode=NNNNN` (optional `ServiceNo`), header `AccountKey`, `accept: application/json`. Real-time |
+| Arrivals | `GET https://datamall2.mytransport.sg/ltaodataservice/v3/BusArrival?BusStopCode=NNNNN` (optional `ServiceNo`), header `AccountKey`, `accept: application/json`. Updated every 20 seconds |
 | Per service | `ServiceNo`, `Operator` (SBST, SMRT, TTS, GAS), `NextBus`, `NextBus2`, `NextBus3` |
 | Per bus | `EstimatedArrival` (ISO time, +08:00; empty when none), `Monitored` (1 = from bus GPS, 0 = schedule), `Load` (SEA seats, SDA standing, LSD limited standing), `Type` (SD single, DD double, BD bendy), `Feature` (WAB wheelchair), `OriginCode`, `DestinationCode`, `VisitNumber`, `Latitude`/`Longitude` |
 | Stops | `GET .../ltaodataservice/BusStops?$skip=N`, 500 records a call (~11 calls for ~5,200 stops). `BusStopCode`, `RoadName`, `Description`, `Latitude`, `Longitude`. Updated ad hoc |
 | Limits | ToS: up to 10 million calls a day per key; exceeding may suspend the key. Keep credentials confidential |
 | Licence | Singapore Open Data Licence: attribute "Contains information from LTA DataMall" (README and the widget's About) |
+| Gotchas (guide) | When a service has no data, nothing is returned for it, not even empty tags. NextBus2/3 are blank strings near the last bus. Latitude/Longitude are "0.0" for scheduled (Monitored 0) buses. Loop services have OriginCode = DestinationCode; 225G/225W style services run both directions and must be listed separately. |
 | Gotchas | Services not running are absent or have empty `NextBus`. Destination comes as a stop code, so names come from the BusStops list. ETA system outages happen (Jan 2026), so an empty list must read as "No arrival info", not "No buses" |
 
 ### Adapter behaviour
 
 - **Stops cache:** download all BusStops at start and daily (~11 calls), keep on disk. Distance with haversine from the household point; catalog = nearest N, re-sorted when the location changes. Destination names from the same cache (`DestinationCode` → `Description`, shortened: "Interchange" → "Int").
-- **Polling:** each listed stop every 30 s (20 stops ≈ 58k calls a day, 0.6% of the limit). Back off to 60 s if Haku has no published widget bound to it, if the protocol lets the adapter know; otherwise poll all. Stagger calls; jittered backoff on 429/5xx; report stale, not empty, on failure.
+- **Polling:** each listed stop every 30 s (data refreshes every 20 s) (20 stops ≈ 58k calls a day, 0.6% of the limit). Back off to 60 s if Haku has no published widget bound to it, if the protocol lets the adapter know; otherwise poll all. Stagger calls; jittered backoff on 429/5xx; report stale, not empty, on failure.
 - **Report (`satorusaka.sgbus.arrivals.v1`):** `stop { code, name, road }`, `services[]` (≤ 40) sorted by first arrival, each `{ no, operator, destination, buses[] (≤ 3) { at, monitored, load, type, wheelchair } }`, `fetchedAt`. Times are absolute; the display counts down with its own clock (`format: minutes`), so minutes stay right between 30 s reports. 0 shows as "Arr".
 - **Actions:** `refresh` (optional, a tap on the header).
+
+## Guide advisements we follow
+
+- **Rounding:** minutes round **down**; under 1 minute shows "Arr" (3:49 → 3 min, 0:59 → Arr). Haku's `format: minutes` rounds **up** today, so either add a `round: 'down'` option to it in the Haku PR (preferred), or the adapter sends `countdownAt = EstimatedArrival − 60 s`.
+- **No data:** a service with no arrival data shows "No est. available" if it should be running, "Not in operation" if outside its hours. Hours come from the Bus Routes API (first/last bus per stop, weekday/Saturday/Sunday), which the adapter downloads daily with the stops (~52 calls). Arrival data always wins over the schedule.
+- **Load colours:** green seats available, amber standing, red limited standing. Used on D's load bars.
+- **Schedule indicator:** a mark when Monitored is 0 (time from the timetable, not GPS).
+- **Loops:** destination reads "Loop" plus the loop point from the Bus Services API's `LoopDesc` (e.g. "Loop · Raffles Blvd").
 
 ## Widget
 
