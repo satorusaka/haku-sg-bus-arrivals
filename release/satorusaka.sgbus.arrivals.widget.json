@@ -22,36 +22,77 @@
         "type": "stack",
         "axis": "vertical",
         "justify": "center",
-        "align": "stretch",
         "grow": true,
         "children": [
           {
             "type": "repeat",
+            "gap": 1,
             "items": {
               "bind": "arrivals.services"
             },
-            "limit": 1,
+            "limit": 2,
             "template": {
               "type": "stack",
-              "axis": "vertical",
-              "gap": 0.5,
+              "axis": "horizontal",
+              "gap": 1.5,
+              "align": "center",
               "children": [
                 {
-                  "type": "stack",
-                  "axis": "horizontal",
-                  "gap": 1,
-                  "align": "center",
-                  "children": [
-                    {
-                      "type": "text",
-                      "role": "title",
-                      "weight": "bold",
-                      "tabular": true,
-                      "lines": 1,
-                      "color": {
-                        "palette": "service"
+                  "type": "text",
+                  "role": "label",
+                  "weight": "bold",
+                  "tabular": true,
+                  "lines": 1,
+                  "color": {
+                    "palette": "service"
+                  },
+                  "when": {
+                    "op": "compare",
+                    "cmp": "eq",
+                    "args": [
+                      {
+                        "bind": "item.status"
                       },
-                      "when": {
+                      "ok"
+                    ]
+                  },
+                  "text": {
+                    "bind": "item.noPadded"
+                  }
+                },
+                {
+                  "type": "text",
+                  "role": "label",
+                  "weight": "bold",
+                  "tabular": true,
+                  "lines": 1,
+                  "color": "tertiary",
+                  "when": {
+                    "op": "not",
+                    "arg": {
+                      "op": "compare",
+                      "cmp": "eq",
+                      "args": [
+                        {
+                          "bind": "item.status"
+                        },
+                        "ok"
+                      ]
+                    }
+                  },
+                  "text": {
+                    "bind": "item.noPadded"
+                  }
+                },
+                {
+                  "type": "spacer"
+                },
+                {
+                  "type": "shape",
+                  "when": {
+                    "op": "and",
+                    "args": [
+                      {
                         "op": "compare",
                         "cmp": "eq",
                         "args": [
@@ -61,365 +102,256 @@
                           "ok"
                         ]
                       },
-                      "text": {
-                        "bind": "item.no"
-                      }
-                    },
-                    {
-                      "type": "text",
-                      "role": "title",
-                      "weight": "bold",
-                      "tabular": true,
-                      "lines": 1,
-                      "color": "tertiary",
-                      "when": {
-                        "op": "not",
-                        "arg": {
-                          "op": "compare",
-                          "cmp": "eq",
-                          "args": [
-                            {
-                              "bind": "item.status"
-                            },
-                            "ok"
-                          ]
-                        }
-                      },
-                      "text": {
-                        "bind": "item.no"
-                      }
-                    },
-                    {
-                      "type": "spacer"
-                    },
-                    {
-                      "type": "shape",
-                      "when": {
-                        "op": "and",
+                      {
+                        "op": "compare",
+                        "cmp": "eq",
                         "args": [
                           {
-                            "op": "compare",
-                            "cmp": "eq",
-                            "args": [
-                              {
-                                "bind": "item.status"
-                              },
-                              "ok"
-                            ]
+                            "bind": "item.load"
                           },
-                          {
-                            "op": "compare",
-                            "cmp": "eq",
-                            "args": [
-                              {
-                                "bind": "item.load"
-                              },
-                              "seats"
-                            ]
-                          }
-                        ]
-                      },
-                      "shape": "circle",
-                      "fill": "success"
-                    },
-                    {
-                      "type": "shape",
-                      "when": {
-                        "op": "and",
-                        "args": [
-                          {
-                            "op": "compare",
-                            "cmp": "eq",
-                            "args": [
-                              {
-                                "bind": "item.status"
-                              },
-                              "ok"
-                            ]
-                          },
-                          {
-                            "op": "compare",
-                            "cmp": "eq",
-                            "args": [
-                              {
-                                "bind": "item.load"
-                              },
-                              "standing"
-                            ]
-                          }
-                        ]
-                      },
-                      "shape": "circle",
-                      "fill": "warning"
-                    },
-                    {
-                      "type": "shape",
-                      "when": {
-                        "op": "and",
-                        "args": [
-                          {
-                            "op": "compare",
-                            "cmp": "eq",
-                            "args": [
-                              {
-                                "bind": "item.status"
-                              },
-                              "ok"
-                            ]
-                          },
-                          {
-                            "op": "compare",
-                            "cmp": "eq",
-                            "args": [
-                              {
-                                "bind": "item.load"
-                              },
-                              "full"
-                            ]
-                          }
-                        ]
-                      },
-                      "shape": "circle",
-                      "fill": "danger"
-                    },
-                    {
-                      "type": "text",
-                      "role": "label",
-                      "tabular": true,
-                      "weight": "medium",
-                      "when": {
-                        "op": "and",
-                        "args": [
-                          {
-                            "op": "compare",
-                            "cmp": "eq",
-                            "args": [
-                              {
-                                "bind": "item.status"
-                              },
-                              "ok"
-                            ]
-                          },
-                          {
-                            "bind": "item.nextLive"
-                          }
-                        ]
-                      },
-                      "text": {
-                        "op": "default",
-                        "args": [
-                          {
-                            "op": "match",
-                            "value": {
-                              "op": "format",
-                              "value": {
-                                "bind": "item.next"
-                              },
-                              "style": "minutes",
-                              "round": "down"
-                            },
-                            "cases": {
-                              "0": "Arr"
-                            }
-                          },
-                          {
-                            "op": "format",
-                            "value": {
-                              "bind": "item.next"
-                            },
-                            "style": "minutes",
-                            "round": "down",
-                            "pad": 2
-                          }
+                          "seats"
                         ]
                       }
-                    },
-                    {
-                      "type": "text",
-                      "role": "label",
-                      "tabular": true,
-                      "weight": "medium",
-                      "color": "tertiary",
-                      "when": {
-                        "op": "and",
+                    ]
+                  },
+                  "shape": "circle",
+                  "fill": "success"
+                },
+                {
+                  "type": "shape",
+                  "when": {
+                    "op": "and",
+                    "args": [
+                      {
+                        "op": "compare",
+                        "cmp": "eq",
                         "args": [
                           {
-                            "op": "compare",
-                            "cmp": "eq",
-                            "args": [
-                              {
-                                "bind": "item.status"
-                              },
-                              "ok"
-                            ]
+                            "bind": "item.status"
                           },
-                          {
-                            "op": "not",
-                            "arg": {
-                              "bind": "item.nextLive"
-                            }
-                          }
+                          "ok"
                         ]
                       },
-                      "text": {
-                        "op": "default",
+                      {
+                        "op": "compare",
+                        "cmp": "eq",
                         "args": [
                           {
-                            "op": "match",
-                            "value": {
-                              "op": "format",
-                              "value": {
-                                "bind": "item.next"
-                              },
-                              "style": "minutes",
-                              "round": "down"
-                            },
-                            "cases": {
-                              "0": "Arr"
-                            }
+                            "bind": "item.load"
                           },
-                          {
-                            "op": "format",
-                            "value": {
-                              "bind": "item.next"
-                            },
-                            "style": "minutes",
-                            "round": "down",
-                            "pad": 2
-                          }
+                          "standing"
                         ]
                       }
-                    },
-                    {
-                      "type": "text",
-                      "role": "caption",
-                      "case": "original",
-                      "color": "tertiary",
-                      "when": {
-                        "op": "and",
+                    ]
+                  },
+                  "shape": "circle",
+                  "fill": "warning"
+                },
+                {
+                  "type": "shape",
+                  "when": {
+                    "op": "and",
+                    "args": [
+                      {
+                        "op": "compare",
+                        "cmp": "eq",
                         "args": [
                           {
-                            "op": "compare",
-                            "cmp": "eq",
-                            "args": [
-                              {
-                                "bind": "item.status"
-                              },
-                              "ok"
-                            ]
+                            "bind": "item.status"
                           },
-                          {
-                            "op": "compare",
-                            "cmp": "ne",
-                            "args": [
-                              {
-                                "op": "format",
-                                "value": {
-                                  "bind": "item.next"
-                                },
-                                "style": "minutes",
-                                "round": "down"
-                              },
-                              "0"
-                            ]
-                          }
+                          "ok"
                         ]
                       },
-                      "text": "min"
-                    },
-                    {
-                      "type": "text",
-                      "role": "caption",
-                      "case": "original",
-                      "color": "tertiary",
-                      "when": {
-                        "op": "and",
+                      {
+                        "op": "compare",
+                        "cmp": "eq",
                         "args": [
                           {
-                            "op": "compare",
-                            "cmp": "eq",
-                            "args": [
-                              {
-                                "bind": "item.status"
-                              },
-                              "ok"
-                            ]
+                            "bind": "item.load"
                           },
-                          {
-                            "bind": "item.then"
-                          }
+                          "full"
                         ]
-                      },
-                      "text": {
-                        "op": "join",
-                        "args": [
-                          "·",
-                          {
-                            "op": "format",
-                            "value": {
-                              "bind": "item.then"
-                            },
-                            "style": "minutes",
-                            "round": "down"
-                          }
-                        ],
-                        "separator": " "
                       }
-                    },
-                    {
-                      "type": "text",
-                      "role": "caption",
-                      "case": "original",
-                      "color": "tertiary",
-                      "when": {
-                        "op": "not",
-                        "arg": {
-                          "op": "compare",
-                          "cmp": "eq",
-                          "args": [
-                            {
-                              "bind": "item.status"
-                            },
-                            "ok"
-                          ]
-                        }
+                    ]
+                  },
+                  "shape": "circle",
+                  "fill": "danger"
+                },
+                {
+                  "type": "text",
+                  "role": "label",
+                  "tabular": true,
+                  "weight": "medium",
+                  "lines": 1,
+                  "when": {
+                    "op": "and",
+                    "args": [
+                      {
+                        "op": "compare",
+                        "cmp": "eq",
+                        "args": [
+                          {
+                            "bind": "item.status"
+                          },
+                          "ok"
+                        ]
                       },
-                      "text": {
+                      {
+                        "bind": "item.nextLive"
+                      }
+                    ]
+                  },
+                  "text": {
+                    "op": "default",
+                    "args": [
+                      {
                         "op": "match",
                         "value": {
-                          "bind": "item.status"
+                          "op": "format",
+                          "value": {
+                            "bind": "item.next"
+                          },
+                          "style": "minutes",
+                          "round": "down"
                         },
                         "cases": {
-                          "noEstimate": "No est.",
-                          "notInOperation": "Off"
+                          "0": "Arr"
+                        }
+                      },
+                      {
+                        "op": "format",
+                        "value": {
+                          "bind": "item.next"
+                        },
+                        "style": "minutes",
+                        "round": "down",
+                        "pad": 2
+                      }
+                    ]
+                  }
+                },
+                {
+                  "type": "text",
+                  "role": "label",
+                  "tabular": true,
+                  "weight": "medium",
+                  "lines": 1,
+                  "color": "tertiary",
+                  "when": {
+                    "op": "and",
+                    "args": [
+                      {
+                        "op": "compare",
+                        "cmp": "eq",
+                        "args": [
+                          {
+                            "bind": "item.status"
+                          },
+                          "ok"
+                        ]
+                      },
+                      {
+                        "op": "not",
+                        "arg": {
+                          "bind": "item.nextLive"
                         }
                       }
-                    }
-                  ]
+                    ]
+                  },
+                  "text": {
+                    "op": "default",
+                    "args": [
+                      {
+                        "op": "match",
+                        "value": {
+                          "op": "format",
+                          "value": {
+                            "bind": "item.next"
+                          },
+                          "style": "minutes",
+                          "round": "down"
+                        },
+                        "cases": {
+                          "0": "Arr"
+                        }
+                      },
+                      {
+                        "op": "format",
+                        "value": {
+                          "bind": "item.next"
+                        },
+                        "style": "minutes",
+                        "round": "down",
+                        "pad": 2
+                      }
+                    ]
+                  }
                 },
                 {
                   "type": "text",
                   "role": "caption",
                   "case": "original",
-                  "color": "secondary",
-                  "lines": 1,
-                  "text": {
-                    "op": "join",
+                  "color": "tertiary",
+                  "when": {
+                    "op": "and",
                     "args": [
                       {
-                        "op": "match",
-                        "value": {
-                          "bind": "item.loop"
-                        },
-                        "cases": {
-                          "true": "Loop"
-                        }
+                        "op": "compare",
+                        "cmp": "eq",
+                        "args": [
+                          {
+                            "bind": "item.status"
+                          },
+                          "ok"
+                        ]
                       },
                       {
-                        "bind": "item.destination"
+                        "op": "compare",
+                        "cmp": "ne",
+                        "args": [
+                          {
+                            "op": "format",
+                            "value": {
+                              "bind": "item.next"
+                            },
+                            "style": "minutes",
+                            "round": "down"
+                          },
+                          "0"
+                        ]
                       }
-                    ],
-                    "separator": " · "
+                    ]
+                  },
+                  "text": "min"
+                },
+                {
+                  "type": "text",
+                  "role": "caption",
+                  "case": "original",
+                  "color": "tertiary",
+                  "lines": 1,
+                  "when": {
+                    "op": "not",
+                    "arg": {
+                      "op": "compare",
+                      "cmp": "eq",
+                      "args": [
+                        {
+                          "bind": "item.status"
+                        },
+                        "ok"
+                      ]
+                    }
+                  },
+                  "text": {
+                    "op": "match",
+                    "value": {
+                      "bind": "item.status"
+                    },
+                    "cases": {
+                      "noEstimate": "No est.",
+                      "notInOperation": "Off"
+                    }
                   }
                 }
               ]

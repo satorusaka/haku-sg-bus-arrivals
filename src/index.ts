@@ -169,20 +169,18 @@ const hero = (size: 'wide' | 'square', deck = false): V2WidgetNode => Repeat('ar
     HStack([...destination('caption'), ...loadDot()], { gap: 1, align: 'center' }),
   ], { gap: 0.5 }))
 
-/** 2×1: the next bus alone. The number and minutes share a line so the destination gets the tile's full width. */
-const compact: V2WidgetNode = Repeat('arrivals.services', 1, VStack([
-  HStack([
-    ...serviceNo('title'),
+/** 2×1: the next two services as a tiny board: number, load and minutes. A destination wouldn't fit. */
+const compact: V2WidgetNode = VStack([
+  Repeat('arrivals.services', 2, HStack([
+    ...serviceNo('label', true),
     Spacer(),
     ...loadDot(),
-    Label(minutes(field('next')), { tabular: true, weight: 'medium', when: and(ok, field('nextLive')) }),
-    Label(minutes(field('next')), { tabular: true, weight: 'medium', color: 'tertiary', when: and(ok, not(field('nextLive'))) }),
+    Label(minutes(field('next')), { tabular: true, weight: 'medium', lines: 1, when: and(ok, field('nextLive')) }),
+    Label(minutes(field('next')), { tabular: true, weight: 'medium', lines: 1, color: 'tertiary', when: and(ok, not(field('nextLive'))) }),
     Caption('min', { case: 'original', color: 'tertiary', when: and(ok, counting(field('next'))) }),
-    Caption(join(' ', '·', format.minutes(field('then'), { round: 'down' })), { case: 'original', color: 'tertiary', when: and(ok, field('then')) }),
-    Caption(statusShort, { case: 'original', color: 'tertiary', when: not(ok) }),
-  ], { gap: 1, align: 'center' }),
-  Caption(join(' · ', match(field('loop'), { true: 'Loop' }), field('destination')), { case: 'original', color: 'secondary', lines: 1 }),
-], { gap: 0.5 }))
+    Caption(statusShort, { case: 'original', color: 'tertiary', lines: 1, when: not(ok) }),
+  ], { gap: 1.5, align: 'center' }), { gap: 1 }),
+], { justify: 'center', grow: true })
 
 const rule = Shape('rule', 'fillStrong')
 
@@ -193,7 +191,7 @@ export const widget = defineWidget({
   inputs: { arrivals },
   palette: { service: { light: '#13703d', dark: '#57d38c' } },
   layouts: {
-    '2x1': VStack([compact], { justify: 'center', align: 'stretch', grow: true }),
+    '2x1': compact,
     '2x2': VStack([header(false), hero('square'), rule, rows(2, { short: true })], { gap: 2 }),
     '4x2': VStack([header(), hero('wide'), rule, rows(1, { then: true }), Spacer(), more('after2')], { gap: 1 }),
     '4x4': VStack([header(), hero('wide'), rule, rows(7, { then: true, gap: 3 }), Spacer(), more('after8')], { gap: 2 }),
