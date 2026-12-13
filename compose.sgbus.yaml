@@ -1,0 +1,40 @@
+# Runs the adapter beside Haku's own compose.yaml. In Haku's checkout:
+#   1. Put this repository at ../haku-sg-bus-arrivals (or change build.context below).
+#   2. Make a token: openssl rand -hex 32 > deploy/secrets/sgbus-adapter-token
+#   3. In .env: add this file to COMPOSE_FILE (compose.yaml:compose.sgbus.yaml, plus any others you use) and set
+#      HAKU_V1_PRIVATE_ADAPTER_HOSTS=sgbus
+#   4. docker compose up -d --build
+# Then in Studio add an external adapter at ws://sgbus:8080/adapter with that token, link it to the Singapore bus
+# arrivals extension, and enter your LTA account key.
+services:
+  sgbus:
+    build:
+      context: ../haku-sg-bus-arrivals
+      dockerfile: adapter/Dockerfile
+    image: haku-sgbus:local
+    restart: unless-stopped
+    environment:
+      HAKU_ADAPTER_TOKEN_FILE: /run/secrets/sgbus_adapter_token
+      SGBUS_NEARBY: ${SGBUS_NEARBY:-20}
+      SGBUS_POLL_SECONDS: ${SGBUS_POLL_SECONDS:-30}
+    secrets: [sgbus_adapter_token]
+    volumes: [sgbus_cache:/data]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    # adapters: the private link Haku dials. egress: to reach LTA DataMall.
+    networks: [adapters, egress]
+  haku:
+    networks: [adapters]
+
+networks:
+  adapters:
+    internal: true
+
+volumes:
+  sgbus_cache: {}
+
+secrets:
+  sgbus_adapter_token:
+    file: ./deploy/secrets/sgbus-adapter-token

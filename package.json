@@ -1,0 +1,17 @@
+{
+  "name": "haku-sg-bus-arrivals",
+  "private": true,
+  "type": "module",
+  "description": "Singapore bus arrivals for Haku, from LTA DataMall.",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "link-haku": "node scripts/link-haku.mjs",
+    "build": "node build-release.mjs",
+    "preview": "node scripts/preview.mjs",
+    "adapter": "node adapter/server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

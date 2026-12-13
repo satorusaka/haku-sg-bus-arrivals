@@ -1,13 +1,13 @@
 # Plan · Singapore bus arrivals for Haku
 
-Status: draft, 14 Dec 2026. Nothing is built. Decisions so far are under "Decisions"; remaining questions are at the end.
+Status: built, 14 Dec 2026. Haku's side merged as [PR 292](https://github.com/satorusaka/Haku/pull/292) (adapter settings with a secret LTA key field, the household location in the adapter hello, picker order, minutes rounding). The extension (src/, adapter/, release/) follows this plan; see the README to set it up. Sections below are the original plan.
 
 ## Decisions (14 Dec 2026)
 
 - **Design:** direction D, Platform focus ([mock](../mocks/d-platform-focus.png)). Minutes, not clock times. No Japanese labels. No footer strip on larger sizes: they show more services instead. No wheelchair info (every SG bus is accessible). Services with no times stay on the board, dimmed at the bottom ("Not in operation" / "No est. available"). Timetable-based times (Monitored 0) are faded. Load uses LTA's green/amber/red.
 - **Repo:** public.
 - **Stop picker:** Studio's resource picker, ordered by distance from the household (nearest first).
-- **Key:** Jimmy prefers a key field in Studio like Home Assistant's, rather than an adapter secret. Pending a final answer on the Haku change it needs.
+- **Key:** a key field in Studio, like Home Assistant's: an extension-declared secret adapter setting (Haku PR 292).
 
 ## Goal
 

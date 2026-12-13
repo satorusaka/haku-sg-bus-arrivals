@@ -1,0 +1,29 @@
+name: Test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: haku-sg-bus-arrivals
+      - uses: actions/checkout@v4
+        with:
+          repository: satorusaka/Haku
+          path: Haku
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+        working-directory: Haku
+      - run: npm ci --no-audit --no-fund
+        working-directory: haku-sg-bus-arrivals
+      - run: npm test
+        working-directory: haku-sg-bus-arrivals
+        env:
+          HAKU_DIR: ${{ github.workspace }}/Haku

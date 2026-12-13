@@ -1,0 +1,150 @@
+{
+  "name": "satorusaka.sgbus.arrivals.v1",
+  "report": {
+    "type": "object",
+    "required": [
+      "stop",
+      "services",
+      "more",
+      "updatedAt"
+    ],
+    "properties": {
+      "stop": {
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 5
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "road": {
+            "type": "string",
+            "maxLength": 64,
+            "nullable": true
+          }
+        }
+      },
+      "services": {
+        "type": "array",
+        "maxItems": 60,
+        "items": {
+          "type": "object",
+          "required": [
+            "rank",
+            "no",
+            "destination",
+            "loop",
+            "status",
+            "next",
+            "nextLive",
+            "load",
+            "deck",
+            "then",
+            "thenLive",
+            "lastBus"
+          ],
+          "properties": {
+            "rank": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 59
+            },
+            "no": {
+              "type": "string",
+              "maxLength": 5
+            },
+            "destination": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "loop": {
+              "type": "boolean"
+            },
+            "status": {
+              "type": "string",
+              "maxLength": 16,
+              "enum": [
+                "ok",
+                "noEstimate",
+                "notInOperation"
+              ]
+            },
+            "next": {
+              "type": "string",
+              "maxLength": 32,
+              "nullable": true
+            },
+            "nextLive": {
+              "type": "boolean"
+            },
+            "load": {
+              "type": "string",
+              "maxLength": 8,
+              "enum": [
+                "seats",
+                "standing",
+                "full"
+              ],
+              "nullable": true
+            },
+            "deck": {
+              "type": "string",
+              "maxLength": 16,
+              "enum": [
+                "Single deck",
+                "Double deck",
+                "Bendy"
+              ],
+              "nullable": true
+            },
+            "then": {
+              "type": "string",
+              "maxLength": 32,
+              "nullable": true
+            },
+            "thenLive": {
+              "type": "boolean"
+            },
+            "lastBus": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "more": {
+        "type": "object",
+        "required": [
+          "after2",
+          "after6",
+          "after10"
+        ],
+        "properties": {
+          "after2": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "after6": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "after10": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "updatedAt": {
+        "type": "string",
+        "maxLength": 32
+      }
+    }
+  },
+  "actions": {}
+}
