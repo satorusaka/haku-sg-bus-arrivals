@@ -9,6 +9,7 @@
     "build": "node build-release.mjs",
     "preview": "node scripts/preview.mjs",
     "adapter": "node adapter/server.mjs",
+    "pretest": "node scripts/link-haku.mjs",
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
