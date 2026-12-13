@@ -53,3 +53,7 @@ Haku doesn't publish its SDK to npm, so this repository uses a Haku checkout (`H
 | `docs/PLAN.md`, `mocks/` | The plan and the design directions |
 
 Data: contains information from LTA DataMall, made available under the [Singapore Open Data Licence](https://data.gov.sg/open-data-licence).
+
+## Release
+
+Bump `version` in `build-release.mjs` (and the widget's `release` in `src/index.ts` if it changed), run `npm run build` and `npm test`, commit, then publish a GitHub Release whose tag is `v<version>`. Haku lists versions from published GitHub Releases, so a bare tag isn't enough.
