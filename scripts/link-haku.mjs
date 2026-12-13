@@ -1,6 +1,6 @@
 // Links @haku/sdk and @haku/contracts from a Haku checkout, since Haku doesn't publish them to npm.
 //   HAKU_DIR=../Haku node scripts/link-haku.mjs
-import { mkdir, rm, stat, symlink } from 'node:fs/promises'
+import { mkdir, readlink, rm, stat, symlink } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -14,8 +14,11 @@ export async function linkHaku() {
   await mkdir(resolve(root, 'node_modules/@haku'), { recursive: true })
   for (const name of ['sdk', 'contracts']) {
     const link = resolve(root, 'node_modules/@haku', name)
+    const target = resolve(hakuDir, 'packages', name)
+    // Leave a correct link alone: tests running side by side import through it.
+    if (await readlink(link).then(current => resolve(root, 'node_modules/@haku', current) === target, () => false)) continue
     await rm(link, { recursive: true, force: true })
-    await symlink(resolve(hakuDir, 'packages', name), link, 'dir')
+    await symlink(target, link, 'dir')
   }
 }
 
