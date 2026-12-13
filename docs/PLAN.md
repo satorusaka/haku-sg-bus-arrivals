@@ -1,6 +1,13 @@
 # Plan · Singapore bus arrivals for Haku
 
-Status: draft for Jimmy's review, 14 Dec 2026. Nothing is built. Open questions are at the end; nothing below is final until they're answered.
+Status: draft, 14 Dec 2026. Nothing is built. Decisions so far are under "Decisions"; remaining questions are at the end.
+
+## Decisions (14 Dec 2026)
+
+- **Design:** direction D, Platform focus ([mock](../mocks/d-platform-focus.png)). Minutes, not clock times. No Japanese labels. No footer strip on larger sizes: they show more services instead. No wheelchair info (every SG bus is accessible).
+- **Repo:** public.
+- **Stop picker:** Studio's resource picker, ordered by distance from the household (nearest first).
+- **Key:** Jimmy prefers a key field in Studio like Home Assistant's, rather than an adapter secret. Pending a final answer on the Haku change it needs.
 
 ## Goal
 
@@ -95,3 +102,11 @@ Haku's widget SDK v3 is a planned clean break (no v2 readers). This extension ta
 3. **Stop picker:** OK for the nearby stops to show in Studio's normal resource picker?
 4. **Repo visibility:** Haku installs extensions only from public repos. Keep this private while building and make it public at v1.0.0?
 5. **Design:** which direction(s)? Minutes ("4 min") or clock times ("14:27") as default? Japanese labels on or off?
+
+## Haku changes this needs (proposed, one PR in satorusaka/Haku)
+
+All three are adapter-protocol and Studio changes, not widget-format changes, so the v3 widget SDK work is not affected; v3 keeps the adapter protocol.
+
+1. **Household location to linked adapters:** optional `household { latitude, longitude, timeZone }` in `hello` (and a frame when it changes), only for a connection linked to an extension whose manifest asks for `household.location`.
+2. **Extension connection fields:** the manifest declares fields such as `{ key: "accountKey", label: "LTA account key", secret: true }`. Studio's external adapter form shows them, Haku encrypts secrets like the Home Assistant token, and sends them to the adapter in `hello` (only over the private Docker link or TLS). The adapter keeps nothing on disk.
+3. **Catalog order:** the adapter may send an `order` number per resource; Studio's resource picker keeps that order for the integration instead of sorting by label. Labels show distance: "Opp Yishun Stn · 59073 · 120 m".
