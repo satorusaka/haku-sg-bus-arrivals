@@ -1,7 +1,7 @@
 {
   "formatVersion": 2,
   "key": "satorusaka.sgbus.arrivals",
-  "release": "1.0.0",
+  "release": "1.0.1",
   "title": "Bus arrivals",
   "inputs": {
     "arrivals": {
@@ -350,7 +350,7 @@
                     },
                     "cases": {
                       "noEstimate": "No est.",
-                      "notInOperation": "Off"
+                      "notInOperation": "—"
                     }
                   }
                 }
@@ -612,7 +612,7 @@
                         },
                         "cases": {
                           "noEstimate": "No est.",
-                          "notInOperation": "Off"
+                          "notInOperation": "—"
                         }
                       }
                     }
@@ -1140,7 +1140,7 @@
                         },
                         "cases": {
                           "noEstimate": "No est.",
-                          "notInOperation": "Off"
+                          "notInOperation": "—"
                         }
                       }
                     }
@@ -1485,7 +1485,7 @@
                         },
                         "cases": {
                           "noEstimate": "No est. available",
-                          "notInOperation": "Not in operation"
+                          "notInOperation": "—"
                         }
                       }
                     }
@@ -2110,7 +2110,7 @@
                         },
                         "cases": {
                           "noEstimate": "No est. available",
-                          "notInOperation": "Not in operation"
+                          "notInOperation": "—"
                         }
                       }
                     }
@@ -2594,7 +2594,7 @@
                         },
                         "cases": {
                           "noEstimate": "No est. available",
-                          "notInOperation": "Not in operation"
+                          "notInOperation": "—"
                         }
                       }
                     }
@@ -3219,7 +3219,7 @@
                         },
                         "cases": {
                           "noEstimate": "No est. available",
-                          "notInOperation": "Not in operation"
+                          "notInOperation": "—"
                         }
                       }
                     }
@@ -3703,7 +3703,7 @@
                         },
                         "cases": {
                           "noEstimate": "No est. available",
-                          "notInOperation": "Not in operation"
+                          "notInOperation": "—"
                         }
                       }
                     }
@@ -4337,7 +4337,7 @@
                         },
                         "cases": {
                           "noEstimate": "No est. available",
-                          "notInOperation": "Not in operation"
+                          "notInOperation": "—"
                         }
                       }
                     }

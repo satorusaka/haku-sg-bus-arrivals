@@ -75,8 +75,9 @@ const minutes = (at: Expr) => fallback(match(raw(at), { '0': 'Arr' }), format.mi
 const counting = (at: Expr) => ne(raw(at), '0')
 
 const loadName = match(field('load'), { seats: 'Seats available', standing: 'Standing available', full: 'Limited standing' })
-const statusName = match(field('status'), { noEstimate: 'No est. available', notInOperation: 'Not in operation' })
-const statusShort = match(field('status'), { noEstimate: 'No est.', notInOperation: 'Off' })
+// Outside its hours a service shows a long dash; LTA's own wording is "Not In Operation".
+const statusName = match(field('status'), { noEstimate: 'No est. available', notInOperation: '—' })
+const statusShort = match(field('status'), { noEstimate: 'No est.', notInOperation: '—' })
 
 /** A small lit dot in LTA's load colours: green seats, amber standing, red limited standing. */
 const loadDot = (when: Expr = ok): V2WidgetNode[] => [
@@ -186,7 +187,7 @@ const rule = Shape('rule', 'fillStrong')
 
 export const widget = defineWidget({
   key: 'satorusaka.sgbus.arrivals',
-  release: '1.0.0',
+  release: '1.0.1',
   title: 'Bus arrivals',
   inputs: { arrivals },
   palette: { service: { light: '#13703d', dark: '#57d38c' } },

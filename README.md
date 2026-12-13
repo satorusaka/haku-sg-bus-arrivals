@@ -4,7 +4,7 @@ A Haku extension that shows a bus stop's next buses like a station departures bo
 
 ![Direction D, Platform focus](mocks/widget-preview.png)
 
-Sizes: 2×1, 2×2, 4×2, 4×4 and 6×3. Each row has the service, where it goes ("Loop · Yishun Ave 6" for a loop service), minutes to the next bus (rounded down; under a minute reads **Arr**) with a load dot in LTA's colours, and the bus after. Times from the timetable rather than GPS are faded. Services with no time stay at the bottom, dimmed: **No est. available** while the service runs, **Not in operation** outside its hours.
+Sizes: 2×1, 2×2, 4×2, 4×4 and 6×3. Each row has the service, where it goes ("Loop · Yishun Ave 6" for a loop service), minutes to the next bus (rounded down; under a minute reads **Arr**) with a load dot in LTA's colours, and the bus after. Times from the timetable rather than GPS are faded. Services with no time stay at the bottom, dimmed: **No est. available** while the service runs, a long dash (—) outside its hours.
 
 Needs Haku with adapter settings and the household location in the adapter hello ([PR 292](https://github.com/satorusaka/Haku/pull/292), merged 14 Dec 2026).
 

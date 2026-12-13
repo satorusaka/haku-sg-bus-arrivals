@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { hakuDir, linkHaku } from './scripts/link-haku.mjs'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
-export const version = '1.0.0'
+export const version = '1.0.1'
 
 /** The adapter's needs, which Studio asks for when someone adds the integration. */
 export const adapter = {
