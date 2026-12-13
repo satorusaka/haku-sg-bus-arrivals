@@ -10,13 +10,13 @@
   "widgets": [
     {
       "path": "release/satorusaka.sgbus.arrivals.widget.json",
-      "sha256": "cb119dce80c436e978f556c62c9f63f1a9dacc9dd93ef1c15dcb4c022a2f3a85"
+      "sha256": "3f322ae5e2da5aacb12967c8bb1eac4d0b901aca46c5b06fc61f519060943c13"
     }
   ],
   "capabilities": [
     {
       "path": "release/satorusaka.sgbus.arrivals.v1.capability.json",
-      "sha256": "fdd7b39817223d58c1e138caffa01a71e173969a90ccce54b83a9c44652e5968"
+      "sha256": "7841d233000f5a6cd102efd7ed7da86cc651b10383eb1c42b6395f19856f2ca4"
     }
   ],
   "adapter": {

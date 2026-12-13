@@ -25,7 +25,9 @@ test('the board sorts by next bus and keeps services with no time at the bottom'
     [0, '15', 'ok'], [1, '155', 'ok'], [2, '2', 'ok'], [3, '854', 'noEstimate'], [4, '9', 'notInOperation'],
   ])
   assert.deepEqual(report.stop, { code: '83139', name: 'Blk 101', road: 'Upp Changi Rd' })
-  assert.deepEqual(report.more, { after2: 3, after6: 0, after10: 0 })
+  assert.equal(report.services[1].noPadded, '155')
+  assert.equal(report.services[2].noPadded, '2\u2007\u2007')
+  assert.deepEqual(report.more, { after2: 3, after5: 0, after8: 0 })
 })
 
 test('each service carries what LTA says about its next bus and the one after', () => {
@@ -63,7 +65,7 @@ test('without routes yet, services LTA leaves out are simply not listed, and an 
   assert.deepEqual(board({ routes: [] }).services.map(s => s.no), ['15', '155', '2'])
   const empty = board({ arrival: { Services: [] }, routes: [] })
   assert.deepEqual(empty.services, [])
-  assert.deepEqual(empty.more, { after2: 0, after6: 0, after10: 0 })
+  assert.deepEqual(empty.more, { after2: 0, after5: 0, after8: 0 })
 })
 
 test('every report matches the capability schema', () => {

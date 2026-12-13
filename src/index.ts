@@ -13,7 +13,7 @@ const bus = (nullable = false) => ({ type: 'string' as const, maxLength: 32, nul
 /**
  * One bus stop's next buses, as LTA DataMall reports them. Services with a next bus come first, soonest first; services
  * with no time follow, dimmed. `rank` is each service's place in that order, from 0. `more` counts the services a board
- * of 2, 6 or 10 rows leaves out, since a widget can't do arithmetic.
+ * of 2, 5 or 8 rows (the next bus and the rest) leaves out, since a widget can't do arithmetic.
  */
 export const arrivals = defineCapability({
   name: 'satorusaka.sgbus.arrivals.v1',
@@ -29,10 +29,12 @@ export const arrivals = defineCapability({
         type: 'array', maxItems: 60,
         items: {
           type: 'object',
-          required: ['rank', 'no', 'destination', 'loop', 'status', 'next', 'nextLive', 'load', 'deck', 'then', 'thenLive', 'lastBus'],
+          required: ['rank', 'no', 'noPadded', 'destination', 'loop', 'status', 'next', 'nextLive', 'load', 'deck', 'then', 'thenLive', 'lastBus'],
           properties: {
             rank: { type: 'integer', minimum: 0, maximum: 59 },
             no: { type: 'string', maxLength: 5 },
+            /** The number padded with figure spaces to three digits' width, so a board's destinations line up. */
+            noPadded: { type: 'string', maxLength: 8 },
             destination: { type: 'string', maxLength: 64 },
             /** A loop service: `destination` is where it turns back. */
             loop: { type: 'boolean' },
@@ -53,8 +55,8 @@ export const arrivals = defineCapability({
         },
       },
       more: {
-        type: 'object', required: ['after2', 'after6', 'after10'],
-        properties: { after2: { type: 'integer', minimum: 0 }, after6: { type: 'integer', minimum: 0 }, after10: { type: 'integer', minimum: 0 } },
+        type: 'object', required: ['after2', 'after5', 'after8'],
+        properties: { after2: { type: 'integer', minimum: 0 }, after5: { type: 'integer', minimum: 0 }, after8: { type: 'integer', minimum: 0 } },
       },
       updatedAt: { type: 'string', maxLength: 32 },
     },
@@ -84,9 +86,9 @@ const loadDot = (when: Expr = ok): V2WidgetNode[] => [
 ]
 
 /** The service number in the board's green, dimmed when no bus is coming. */
-const serviceNo = (role: 'title' | 'label' | 'display' = 'label'): V2WidgetNode[] => [
-  Text(field('no'), { role, weight: 'bold', tabular: true, lines: 1, color: palette('service'), when: ok }),
-  Text(field('no'), { role, weight: 'bold', tabular: true, lines: 1, color: 'tertiary', when: not(ok) }),
+const serviceNo = (role: 'title' | 'label' | 'display' = 'label', padded = false): V2WidgetNode[] => [
+  Text(field(padded ? 'noPadded' : 'no'), { role, weight: 'bold', tabular: true, lines: 1, color: palette('service'), when: ok }),
+  Text(field(padded ? 'noPadded' : 'no'), { role, weight: 'bold', tabular: true, lines: 1, color: 'tertiary', when: not(ok) }),
 ]
 
 /** Where the bus goes: "Loop · Yishun Ave 6" for a loop service. */
@@ -105,26 +107,28 @@ const rowTime = (short = false): V2WidgetNode =>
     Caption(short ? statusShort : statusName, { case: 'original', color: 'tertiary', lines: 1, when: not(ok) }),
   ], { gap: 1, align: 'center' })
 
-/** The bus after, in a narrow column at the right: faded, a dash when none. */
+/** The bus after, in a narrow column at the right: faded, a figure dash (a digit's width) when none. */
+const noThen = '\u2007\u2012'
 const thenColumn: V2WidgetNode =
   HStack([
-    Label(fallback(format.minutes(field('then'), { round: 'down', pad: 2 }), '–'), { tabular: true, lines: 1, color: 'tertiary', when: and(ok, not(field('thenLive'))) }),
-    Label(fallback(format.minutes(field('then'), { round: 'down', pad: 2 }), '–'), { tabular: true, lines: 1, color: 'secondary', when: and(ok, field('thenLive')) }),
-  ], { justify: 'end' })
+    Label(fallback(format.minutes(field('then'), { round: 'down', pad: 2 }), noThen), { tabular: true, lines: 1, color: 'tertiary', when: and(ok, not(field('thenLive'))) }),
+    Label(fallback(format.minutes(field('then'), { round: 'down', pad: 2 }), noThen), { tabular: true, lines: 1, color: 'secondary', when: and(ok, field('thenLive')) }),
+  ], { justify: 'end', when: ok })
 
 const row = (options: { then?: boolean; short?: boolean } = {}): V2WidgetNode =>
   HStack([
-    ...serviceNo('label'),
-    ...destination('label'),
+    ...serviceNo('label', true),
+    // At 2 wide a destination would only show its first letter, so the row keeps the number and time.
+    ...(options.short ? [Spacer()] : destination('label')),
     rowTime(options.short),
     ...(options.then ? [thenColumn] : []),
   ], { gap: 3, align: 'center' })
 
 /** Every service but the hero, in arrival order. */
-const rows = (limit: number, options: { then?: boolean; short?: boolean } = {}) =>
-  Repeat('arrivals.services', limit, row(options), { where: gt(field('rank'), 0), gap: 1.5 })
+const rows = (limit: number, options: { then?: boolean; short?: boolean; gap?: number } = {}) =>
+  Repeat('arrivals.services', limit, row(options), { where: gt(field('rank'), 0), gap: options.gap ?? 1.5 })
 
-const more = (key: 'after2' | 'after6' | 'after10') =>
+const more = (key: 'after2' | 'after5' | 'after8') =>
   HStack([Spacer(), Caption(join('', '+', a.bind(`more.${key}`), ' more'), { case: 'original', color: 'tertiary', when: gt(a.bind(`more.${key}`), 0) })])
 
 /** Stop name and code. The display's own clock tells the time, so the board doesn't repeat it. */
@@ -190,11 +194,11 @@ export const widget = defineWidget({
   inputs: { arrivals },
   palette: { service: { light: '#13703d', dark: '#57d38c' } },
   layouts: {
-    '2x1': compact,
+    '2x1': VStack([compact], { justify: 'center', grow: true }),
     '2x2': VStack([header(false), hero('square'), rule, rows(2, { short: true })], { gap: 2 }),
     '4x2': VStack([header(), hero('wide'), rule, rows(1, { then: true }), Spacer(), more('after2')], { gap: 1 }),
-    '4x4': VStack([header(), hero('wide'), rule, rows(9, { then: true }), Spacer(), more('after10')], { gap: 2 }),
-    '6x3': VStack([header(), hero('wide', true), rule, rows(5, { then: true }), Spacer(), more('after6')], { gap: 2 }),
+    '4x4': VStack([header(), hero('wide'), rule, rows(7, { then: true, gap: 3 }), Spacer(), more('after8')], { gap: 2 }),
+    '6x3': VStack([header(), hero('wide', true), rule, rows(4, { then: true, gap: 2.5 }), Spacer(), more('after5')], { gap: 2 }),
   },
   preview: { inputs: { arrivals: sample() } },
 })
@@ -217,12 +221,12 @@ function sample() {
     s('853', 'Bishan Int', 19, 31),
     s('860', 'Yishun Int', null, null),
     s('804', 'Yishun Ave 4', null, null, { loop: true, status: 'notInOperation' }),
-  ].map((service, rank) => ({ rank, ...service }))
+  ].map((service, rank) => ({ rank, noPadded: service.no.padEnd(3, '\u2007'), ...service }))
   const left = (shown: number) => Math.max(0, services.length - 1 - shown)
   return {
     stop: { code: '59073', name: 'Opp Yishun Stn', road: 'Yishun Ave 2' },
     services,
-    more: { after2: left(1), after6: left(5), after10: left(9) },
+    more: { after2: left(1), after5: left(4), after8: left(7) },
     updatedAt: new Date().toISOString(),
   }
 }

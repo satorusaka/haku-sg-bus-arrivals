@@ -39,6 +39,7 @@
           "required": [
             "rank",
             "no",
+            "noPadded",
             "destination",
             "loop",
             "status",
@@ -59,6 +60,10 @@
             "no": {
               "type": "string",
               "maxLength": 5
+            },
+            "noPadded": {
+              "type": "string",
+              "maxLength": 8
             },
             "destination": {
               "type": "string",
@@ -122,19 +127,19 @@
         "type": "object",
         "required": [
           "after2",
-          "after6",
-          "after10"
+          "after5",
+          "after8"
         ],
         "properties": {
           "after2": {
             "type": "integer",
             "minimum": 0
           },
-          "after6": {
+          "after5": {
             "type": "integer",
             "minimum": 0
           },
-          "after10": {
+          "after8": {
             "type": "integer",
             "minimum": 0
           }
