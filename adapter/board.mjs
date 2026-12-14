@@ -69,7 +69,20 @@ const time = value => {
   const at = new Date(value)
   return Number.isNaN(at.getTime()) ? null : value
 }
-const byNumber = (a, b) => a.localeCompare(b, 'en', { numeric: true })
+/** Service numbers in natural order: 2, 9, 10, 10e, 155, CT8. Hand-rolled, since the runtime sandbox has no Intl collation. */
+function byNumber(a, b) {
+  const parts = text => text.match(/\d+|\D+/g) ?? []
+  const [x, y] = [parts(a), parts(b)]
+  for (let index = 0; index < Math.min(x.length, y.length); index++) {
+    const [p, q] = [x[index], y[index]]
+    if (p === q) continue
+    const [pn, qn] = [/^\d/.test(p), /^\d/.test(q)]
+    if (pn && qn) return Number(p) - Number(q) || p.length - q.length
+    if (pn !== qn) return pn ? -1 : 1
+    return p < q ? -1 : 1
+  }
+  return x.length - y.length
+}
 
 /**
  * The report for one stop.

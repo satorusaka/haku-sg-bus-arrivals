@@ -6,21 +6,27 @@ A Haku extension that shows a bus stop's next buses like a station departures bo
 
 Sizes: 2×1, 2×2, 4×2, 4×4 and 6×3. Each row has the service, where it goes ("Loop · Yishun Ave 6" for a loop service), minutes to the next bus (rounded down; under a minute reads **Arr**) with a load dot in LTA's colours, and the bus after. Times from the timetable rather than GPS are faded. Services with no time stay at the bottom, dimmed: **No est. available** while the service runs, a long dash (—) outside its hours.
 
-Needs Haku with adapter settings and the household location in the adapter hello ([PR 292](https://github.com/satorusaka/Haku/pull/292), merged 14 Dec 2026).
+From 1.1.0 the extension ships a runtime module, so Haku runs it in its own sandbox and you don't need to run anything else. It needs a Haku server with extension runtime support (merged 15 Dec 2026); older servers refuse the 1.1.0 manifest, so stay on 1.0.1 with the adapter container there.
 
 ## Your LTA key
 
-Every household uses its own LTA DataMall account key. Request one at [LTA DataMall](https://datamall.lta.gov.sg/content/datamall/en/request-for-api.html). You type it in Studio when you add the adapter; Haku stores it encrypted and passes it to the adapter when it connects. The adapter never logs or saves it. Never commit a key to this repository.
+Every household uses its own LTA DataMall account key. Request one at [LTA DataMall](https://datamall.lta.gov.sg/content/datamall/en/request-for-api.html). You type it in Studio when you add the integration; Haku stores it encrypted. The module only ever holds a placeholder that Haku swaps for the key on requests to `datamall2.mytransport.sg`, so it can't send the key anywhere else, log it or save it. Never commit a key to this repository.
 
 ## Set it up
 
-1. **Run the adapter** next to Haku. With Haku's Compose setup, see [compose.sgbus.yaml](compose.sgbus.yaml): clone this repository beside Haku's checkout, make a token, add the file to `COMPOSE_FILE`, set `HAKU_V1_PRIVATE_ADAPTER_HOSTS=sgbus`, and `docker compose up -d --build`.
-2. **Set the household location** in Studio › Settings, if you haven't.
-3. **Install the extension** in Studio from `satorusaka/haku-sg-bus-arrivals`, version `1.0.0`.
-4. **Add the adapter** in Studio › Integrations: external adapter, `ws://sgbus:8080/adapter`, the token from step 1, link it to Singapore bus arrivals, and enter your LTA account key.
-5. **Add a Bus arrivals widget** to a display and pick a stop.
+1. **Set the household location** in Studio › Settings, if you haven't.
+2. **Install the extension** in Studio from `satorusaka/haku-sg-bus-arrivals`, version `1.1.0`. Studio shows what its code may do and asks you to **Install and allow**:
+   - connects only to `datamall2.mytransport.sg`, which is also the only place your key goes;
+   - uses your precise household location to list the nearest stops (you can switch it to approximate on the connection's page, which lists stops near a point up to about 1 km away);
+   - keeps up to 2 MB: the stop list and the timetable for the listed stops.
+3. **Add the integration** in Studio › Integrations › Add integration › Singapore bus arrivals, and enter your LTA account key.
+4. **Add a Bus arrivals widget** to a display and pick a stop.
 
-### Adapter settings
+The module lists the 20 stops nearest home and reads their arrivals every 30 seconds: 20 calls, about 58,000 a day, well under LTA's 10 million. Bus stops load when the connection starts and are kept for a day. Routes and services load in the background, eight pages every 30 seconds, so for the first few minutes a service LTA has no time for reads **No est. available** even outside its hours.
+
+### Or run the adapter container
+
+On a Haku server without runtime support, install 1.0.1 and run the adapter next to Haku instead. It also still works with 1.1.0 if you'd rather keep it. With Haku's Compose setup, see [compose.sgbus.yaml](compose.sgbus.yaml): clone this repository beside Haku's checkout, make a token, add the file to `COMPOSE_FILE`, set `HAKU_V1_PRIVATE_ADAPTER_HOSTS=sgbus`, and `docker compose up -d --build`. Then in Studio › Integrations add an external adapter at `ws://sgbus:8080/adapter` with the token, link it to Singapore bus arrivals, and enter your LTA account key.
 
 | Variable | Default | What |
 | --- | --- | --- |
@@ -31,22 +37,21 @@ Every household uses its own LTA DataMall account key. Request one at [LTA DataM
 | `SGBUS_LATITUDE`, `SGBUS_LONGITUDE` | none | A location to use if Haku sends none |
 | `SGBUS_CACHE_DIR` | `/data` in Docker | Where bus stops, routes and services are kept for a day |
 
-The adapter reads every listed stop each poll: 20 stops every 30 seconds is about 58,000 calls a day, well under LTA's 10 million. Bus stops, routes and services load once a day.
-
 ## Develop
 
 Haku doesn't publish its SDK to npm, so this repository uses a Haku checkout (`HAKU_DIR`, default `../Haku`) and Node 24.
 
 | Command | What |
 | --- | --- |
-| `npm install` | Installs `ws` |
+| `npm install` | Installs `ws` and `esbuild` |
 | `npm run preview` | The SDK's widget preview with sample data, at http://127.0.0.1:5180 |
-| `npm run build` | Rebuilds `release/` and `haku-extension.json` from `src/index.ts` |
-| `npm test` | Checks the release matches the source and Haku accepts it, the board logic, and the adapter protocol against made-up, key-free LTA data |
+| `npm run build` | Rebuilds `release/` and `haku-extension.json` from `src/index.ts` and `runtime/module.mjs` |
+| `npm test` | Checks the release matches the source and Haku accepts it, the board logic, the adapter protocol, and the runtime module in Haku's own sandbox, against made-up, key-free LTA data at full size |
 
 | Path | What |
 | --- | --- |
 | `src/index.ts` | The capability (`satorusaka.sgbus.arrivals.v1`) and the widget's layouts |
+| `runtime/module.mjs` | The runtime module Haku runs in its sandbox; bundled into `release/runtime.js` |
 | `release/`, `haku-extension.json` | What Haku installs. Generated: run `npm run build` |
 | `adapter/` | The adapter: `server.mjs` (protocol), `board.mjs` (LTA data to reports), `lta.mjs` (DataMall client), `Dockerfile` |
 | `test/` | Tests and fixtures |

@@ -76,3 +76,11 @@ test('every report matches the capability schema', () => {
     assert.ok(parsed.success, JSON.stringify(parsed.error?.issues))
   }
 })
+
+test('service numbers sort naturally without Intl collation', () => {
+  const report = boardReport({
+    stop: stops[0], arrival: { Services: [] }, now, names, services: new Map(),
+    routes: ['CT8', '155', '10e', '2', '10', '9'].map(no => ({ ...routes[0], ServiceNo: no })),
+  })
+  assert.deepEqual(report.services.map(service => service.no), ['2', '9', '10', '10e', '155', 'CT8'])
+})
