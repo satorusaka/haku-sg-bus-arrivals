@@ -3,7 +3,7 @@
   "id": "satorusaka.sgbus",
   "title": "Singapore bus arrivals",
   "repository": "satorusaka/haku-sg-bus-arrivals",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "compatibility": {
     "serverMajor": 1
   },
@@ -30,5 +30,29 @@
         "maxLength": 64
       }
     ]
+  },
+  "runtime": {
+    "module": {
+      "path": "release/runtime.js",
+      "sha256": "35eeed67d3f4ef0b52723982401378a31eea0e74225bc827f0689ec073c37ad7"
+    },
+    "refreshSeconds": 30,
+    "network": [
+      {
+        "host": "datamall2.mytransport.sg",
+        "purpose": "Bus arrival times, stops and routes from LTA DataMall"
+      }
+    ],
+    "location": {
+      "precision": "precise",
+      "purpose": "Lists the bus stops nearest your home"
+    },
+    "sendTo": {
+      "accountKey": [
+        "datamall2.mytransport.sg"
+      ]
+    },
+    "storageBytes": 2097152,
+    "actions": false
   }
 }
