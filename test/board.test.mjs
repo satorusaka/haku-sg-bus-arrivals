@@ -8,6 +8,8 @@ import { v2CapabilityRegistry, v2ReportValidator } from './haku.mjs'
 const definition = JSON.parse(await readFile(new URL('../release/satorusaka.sgbus.arrivals.v1.capability.json', import.meta.url), 'utf8'))
 const names = new Map(stops.map(stop => [stop.BusStopCode, stop.Description]))
 const serviceMap = new Map(services.map(row => [`${row.ServiceNo}:${row.Direction}`, row]))
+/** Every service on a board, in order. */
+const everyService = report => report.first ? [report.first, ...report.later] : []
 const board = (overrides = {}) => boardReport({ stop: stops[0], arrival, routes, services: serviceMap, names, now, ...overrides })
 
 test('nearest stops come nearest first and skip stops with no location', () => {
@@ -21,17 +23,16 @@ test('nearest stops come nearest first and skip stops with no location', () => {
 
 test('the board sorts by next bus and keeps services with no time at the bottom', () => {
   const report = board()
-  assert.deepEqual(report.services.map(s => [s.rank, s.no, s.status]), [
-    [0, '15', 'ok'], [1, '155', 'ok'], [2, '2', 'ok'], [3, '854', 'noEstimate'], [4, '9', 'notInOperation'],
+  // The soonest is the board's hero; the rest follow in the same order.
+  assert.deepEqual([report.first.no, report.first.status], ['15', 'ok'])
+  assert.deepEqual(report.later.map(s => [s.no, s.status]), [
+    ['155', 'ok'], ['2', 'ok'], ['854', 'noEstimate'], ['9', 'notInOperation'],
   ])
   assert.deepEqual(report.stop, { code: '83139', name: 'Blk 101', road: 'Upp Changi Rd' })
-  assert.equal(report.services[1].noPadded, '155')
-  assert.equal(report.services[2].noPadded, '2\u2007\u2007')
-  assert.deepEqual(report.more, { after2: 3, after5: 0, after8: 0 })
 })
 
 test('each service carries what LTA says about its next bus and the one after', () => {
-  const [loop, trunk, last, noEstimate] = board().services
+  const [loop, trunk, last, noEstimate] = everyService(board())
   // A loop service shows where it turns, from Bus Services.
   assert.equal(loop.loop, true)
   assert.equal(loop.destination, 'Pasir Ris Dr 1')
@@ -62,10 +63,10 @@ test('operating hours follow the day type and run past midnight', () => {
 })
 
 test('without routes yet, services LTA leaves out are simply not listed, and an empty stop is valid', () => {
-  assert.deepEqual(board({ routes: [] }).services.map(s => s.no), ['15', '155', '2'])
+  assert.deepEqual(everyService(board({ routes: [] })).map(s => s.no), ['15', '155', '2'])
   const empty = board({ arrival: { Services: [] }, routes: [] })
-  assert.deepEqual(empty.services, [])
-  assert.deepEqual(empty.more, { after2: 0, after5: 0, after8: 0 })
+  assert.equal(empty.first, null)
+  assert.deepEqual(empty.later, [])
 })
 
 test('every report matches the capability schema', () => {
@@ -82,5 +83,5 @@ test('service numbers sort naturally without Intl collation', () => {
     stop: stops[0], arrival: { Services: [] }, now, names, services: new Map(),
     routes: ['CT8', '155', '10e', '2', '10', '9'].map(no => ({ ...routes[0], ServiceNo: no })),
   })
-  assert.deepEqual(report.services.map(service => service.no), ['2', '9', '10', '10e', '155', 'CT8'])
+  assert.deepEqual(everyService(report).map(service => service.no), ['2', '9', '10', '10e', '155', 'CT8'])
 })

@@ -136,13 +136,11 @@ export function boardReport({ stop, arrival, routes = [], services = new Map(), 
   board.sort((a, b) => order[a.status] - order[b.status]
     || (a.next && b.next ? Date.parse(a.next) - Date.parse(b.next) : 0)
     || byNumber(a.no, b.no))
-  // Figure spaces are as wide as a tabular digit, so 85 takes the room of 858 and destinations line up.
-  const shown = board.slice(0, 60).map((service, rank) => ({ rank, ...service, noPadded: service.no.padEnd(3, '\u2007') }))
-  const left = count => Math.max(0, shown.length - count)
+  const [first = null, ...later] = board.slice(0, 60)
   return {
     stop: { code: stop.BusStopCode, name: tidy(stop.Description) || stop.BusStopCode, road: tidy(stop.RoadName) || null },
-    services: shown,
-    more: { after2: left(2), after5: left(5), after8: left(8) },
+    first,
+    later,
     updatedAt: now.toISOString(),
   }
 }

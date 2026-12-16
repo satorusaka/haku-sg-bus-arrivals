@@ -65,7 +65,7 @@ test('the adapter lists the nearest stops in order and reports their boards', as
   const board = baseline.observations.find(observation => observation.key === '83139')
   assert.equal(board.availability, 'ready')
   assert.equal(board.value.stop.code, '83139')
-  assert.ok(board.value.services.length >= 3)
+  assert.ok(board.value.first && board.value.later.length >= 2)
   assert.equal(haku.rejected(), 0, 'every frame and report passes Haku’s checks')
   assert.ok(lta.calls.every(call => call.key === testKey), 'LTA is called with the household’s own key')
 

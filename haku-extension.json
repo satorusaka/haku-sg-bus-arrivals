@@ -3,20 +3,20 @@
   "id": "satorusaka.sgbus",
   "title": "Singapore bus arrivals",
   "repository": "satorusaka/haku-sg-bus-arrivals",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "compatibility": {
     "serverMajor": 1
   },
   "widgets": [
     {
       "path": "release/satorusaka.sgbus.arrivals.widget.json",
-      "sha256": "674f64f4cc6dd76fb332a3d0416a1e8b89e6352d21b2b0d06c57a39e5c364b16"
+      "sha256": "b5e231c2bb784aa80d385de342912e3f08d366cf2d9c45bee22adc7be4d708c8"
     }
   ],
   "capabilities": [
     {
       "path": "release/satorusaka.sgbus.arrivals.v1.capability.json",
-      "sha256": "7841d233000f5a6cd102efd7ed7da86cc651b10383eb1c42b6395f19856f2ca4"
+      "sha256": "9c79c168326ff5a47d85dce9398e960dd087483b0f2c30820f6af1055e30611d"
     }
   ],
   "adapter": {
@@ -25,6 +25,7 @@
       {
         "key": "accountKey",
         "label": "LTA account key",
+        "type": "text",
         "secret": true,
         "required": true,
         "maxLength": 64
@@ -34,7 +35,7 @@
   "runtime": {
     "module": {
       "path": "release/runtime.js",
-      "sha256": "35eeed67d3f4ef0b52723982401378a31eea0e74225bc827f0689ec073c37ad7"
+      "sha256": "7e11213a433d5b7667fd4c84fee157f2519c1827dbd7301a5586ce20a00a250b"
     },
     "refreshSeconds": 30,
     "network": [

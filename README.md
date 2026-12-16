@@ -2,11 +2,11 @@
 
 A Haku extension that shows a bus stop's next buses like a station departures board, from LTA DataMall's Bus Arrival API. You pick the stop in Studio from the 20 stops nearest your household, nearest first.
 
-![Direction D, Platform focus](mocks/widget-preview.png)
+![Direction D, Platform focus, on widget SDK v3](mocks/widget-preview-v3.png)
 
-Sizes: 2×1, 2×2, 4×2, 4×4 and 6×3. Each row has the service, where it goes ("Loop · Yishun Ave 6" for a loop service), minutes to the next bus (rounded down; under a minute reads **Arr**) with a load dot in LTA's colours, and the bus after. Times from the timetable rather than GPS are faded. Services with no time stay at the bottom, dimmed: **No est. available** while the service runs, a long dash (—) outside its hours.
+Sizes: 2×1, 2×2, 4×2, 4×4 and 6×3. Each board lists as many services as fit, then "N more services". Each row has the service, where it goes ("Loop · Yishun Ave 6" for a loop service), minutes to the next bus (rounded down; under a minute reads **Arr**) with a load dot in LTA's colours, and the bus after. Times from the timetable rather than GPS are faded. Services with no time stay at the bottom, dimmed: **No est. available** while the service runs, a long dash (—) outside its hours.
 
-From 1.1.0 the extension ships a runtime module, so Haku runs it in its own sandbox and you don't need to run anything else. It needs a Haku server with extension runtime support (merged 15 Dec 2026); older servers refuse the 1.1.0 manifest, so stay on 1.0.1 with the adapter container there.
+From 2.0.0 the widget is built with Haku's widget SDK v3 (format 3), so it needs a Haku server running widget format 3 (`HAKU_WIDGET_FORMAT=3`). A format 2 server stays on 1.1.0. The extension ships a runtime module, so Haku runs it in its own sandbox and you don't need to run anything else.
 
 ## Your LTA key
 
@@ -15,7 +15,7 @@ Every household uses its own LTA DataMall account key. Request one at [LTA DataM
 ## Set it up
 
 1. **Set the household location** in Studio › Settings, if you haven't.
-2. **Install the extension** in Studio from `satorusaka/haku-sg-bus-arrivals`, version `1.1.0`. Studio shows what its code may do and asks you to **Install and allow**:
+2. **Install the extension** in Studio from `satorusaka/haku-sg-bus-arrivals`, version `2.0.0`. Studio shows what its code may do and asks you to **Install and allow**:
    - connects only to `datamall2.mytransport.sg`, which is also the only place your key goes;
    - uses your precise household location to list the nearest stops (you can switch it to approximate on the connection's page, which lists stops near a point up to about 1 km away);
    - keeps up to 2 MB: the stop list and the timetable for the listed stops.
@@ -26,7 +26,7 @@ The module lists the 20 stops nearest home and reads their arrivals every 30 sec
 
 ### Or run the adapter container
 
-On a Haku server without runtime support, install 1.0.1 and run the adapter next to Haku instead. It also still works with 1.1.0 if you'd rather keep it. With Haku's Compose setup, see [compose.sgbus.yaml](compose.sgbus.yaml): clone this repository beside Haku's checkout, make a token, add the file to `COMPOSE_FILE`, set `HAKU_V1_PRIVATE_ADAPTER_HOSTS=sgbus`, and `docker compose up -d --build`. Then in Studio › Integrations add an external adapter at `ws://sgbus:8080/adapter` with the token, link it to Singapore bus arrivals, and enter your LTA account key.
+The adapter container still reports the same capability if you'd rather run it next to Haku. With Haku's Compose setup, see [compose.sgbus.yaml](compose.sgbus.yaml): clone this repository beside Haku's checkout, make a token, add the file to `COMPOSE_FILE`, set `HAKU_V1_PRIVATE_ADAPTER_HOSTS=sgbus`, and `docker compose up -d --build`. Then in Studio › Integrations add an external adapter at `ws://sgbus:8080/adapter` with the token, link it to Singapore bus arrivals, and enter your LTA account key.
 
 | Variable | Default | What |
 | --- | --- | --- |
@@ -44,13 +44,14 @@ Haku doesn't publish its SDK to npm, so this repository uses a Haku checkout (`H
 | Command | What |
 | --- | --- |
 | `npm install` | Installs `ws` and `esbuild` |
-| `npm run preview` | The SDK's widget preview with sample data, at http://127.0.0.1:5180 |
-| `npm run build` | Rebuilds `release/` and `haku-extension.json` from `src/index.ts` and `runtime/module.mjs` |
+| `npm run preview` | The v3 SDK's widget preview with the widget's own sample data, at http://127.0.0.1:5181 |
+| `npm run build` | Rebuilds `release/` and `haku-extension.json` from `src/`, with Haku's v3 CLI, and `runtime/module.mjs` |
 | `npm test` | Checks the release matches the source and Haku accepts it, the board logic, the adapter protocol, and the runtime module in Haku's own sandbox, against made-up, key-free LTA data at full size |
 
 | Path | What |
 | --- | --- |
-| `src/index.ts` | The capability (`satorusaka.sgbus.arrivals.v1`) and the widget's layouts |
+| `src/capability.ts` | The capability `satorusaka.sgbus.arrivals.v1`: the stop, the soonest service (`first`) and the rest (`later`) |
+| `src/index.ts` | The v3 widget's layouts and its preview data |
 | `runtime/module.mjs` | The runtime module Haku runs in its sandbox; bundled into `release/runtime.js` |
 | `release/`, `haku-extension.json` | What Haku installs. Generated: run `npm run build` |
 | `adapter/` | The adapter: `server.mjs` (protocol), `board.mjs` (LTA data to reports), `lta.mjs` (DataMall client), `Dockerfile` |
