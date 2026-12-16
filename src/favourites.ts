@@ -27,8 +27,9 @@ function mini(s: Service, wide: boolean, size = 24): V3Node {
   )
 }
 
+/** Favourites that don't fit loop upward like the marquee; under reduced motion, as many as fit and "N more". */
 const favourites = (wide: boolean, limit: number, size = 24) => fitList(services, {
-  limit, filter: item => [favourite(item)],
+  limit, filter: item => [favourite(item)], overflow: 'scroll',
   row: item => modify(column(0, mini(item, wide, size)), padding({ horizontal: 0, vertical: 2 })),
   remainderNoun: { one: 'favourite', other: 'favourites' },
   empty: noFavourites('Add favourite services in the widget settings'),

@@ -126,9 +126,13 @@ export function row(s: Service, options: RowOptions = {}): V3Node {
   )
 }
 
-/** A fitted list of services. `air` adds room above and below each row. */
+/**
+ * A list of services. Rows that don't fit loop upward like the marquee (Haku HAK-347); under reduced motion it fits
+ * rows and says "N more services". `air` adds room above and below each row.
+ */
 export const list = (source: V3Ref, options: RowOptions & { air?: number; empty?: string; pin?: boolean } = {}) => fitList(source, {
   limit: 14,
+  overflow: 'scroll',
   row: item => options.air ? modify(column(0, row(item, options)), padding({ horizontal: 0, vertical: options.air })) : column(0, row(item, options)),
   ...(options.pin ? { pin: (item: Service) => [favourite(item)] } : {}),
   remainderNoun: { one: 'service', other: 'services' },

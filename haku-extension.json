@@ -10,15 +10,15 @@
   "widgets": [
     {
       "path": "release/satorusaka.sgbus.arrivals.widget.json",
-      "sha256": "e5293ce8a59233480c3661fd4b5501c3923ac59067a446fc3f459f9a91f73e5b"
+      "sha256": "5f5a411b09935d8443f546b42a7f83f586d87a01ec8f4fee37e2e7780f449a29"
     },
     {
       "path": "release/satorusaka.sgbus.departures.widget.json",
-      "sha256": "92b12caba92c75c25fa1d19516ff8e627f1daaccfc282aa72e48217b556dec0d"
+      "sha256": "1d7bc7eecb0b872dda086f82ee0ed7923831ed06580b8d5f578effcbf5944ab3"
     },
     {
       "path": "release/satorusaka.sgbus.favourites.widget.json",
-      "sha256": "3a2e0c37672162bf8b313c2365791da4f73431e82216df2c33e843b4445aa145"
+      "sha256": "acca6d3b8be9f49ffddbe4c63564c697e5ac08389213715b5ee864d82447a2aa"
     }
   ],
   "capabilities": [
