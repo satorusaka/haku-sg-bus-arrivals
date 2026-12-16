@@ -30,13 +30,14 @@ const service = {
 
 /**
  * Services with a next bus come first, soonest first; services with no time follow. `first` is the soonest service (the
- * board's hero) and `later` the rest in the same order, so a widget lists them without arithmetic.
+ * board's hero) and `later` the rest in the same order, so a widget lists them without arithmetic; `services` is all of
+ * them, first included, for the lists with no hero.
  */
 export const arrivals = {
   name: 'satorusaka.sgbus.arrivals.v1',
   report: {
     type: 'object' as const,
-    required: ['stop', 'first', 'later', 'updatedAt'],
+    required: ['stop', 'first', 'later', 'services', 'updatedAt'],
     properties: {
       stop: {
         type: 'object' as const, required: ['code', 'name'],
@@ -47,7 +48,8 @@ export const arrivals = {
         },
       },
       first: { ...service, nullable: true },
-      later: { type: 'array' as const, maxItems: 59, items: service },
+      later: { type: 'array' as const, maxItems: 39, items: service },
+      services: { type: 'array' as const, maxItems: 40, items: service },
       updatedAt: { type: 'string' as const, maxLength: 32 },
     },
   },

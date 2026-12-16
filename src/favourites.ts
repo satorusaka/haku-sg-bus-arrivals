@@ -1,0 +1,50 @@
+// Favourite buses (2.2.0): only the services the Owner stars on the tile, each as a small next bus.
+import { fitList, frame, level, modify, padding, preview, stack, text, when, widget } from '@haku/sdk/v3'
+import type { V3Node } from '@haku/sdk/v3'
+import {
+  a, after, column, destination, favourite, grow, header, meter, minutes, noTime, ok, palette, sample, sampleSettings, serviceNo,
+  settings, type,
+} from './parts.ts'
+import type { Service } from './parts.ts'
+
+const services = a.field('services')
+const noFavourites = (words: string, size = 13) => level(text(words, 'label', { ...type(size), lines: 3 }), 'tertiary')
+
+/** One favourite: number and minutes, then where it goes with its crowding (two lines), or all on one wide line. */
+function mini(s: Service, wide: boolean, size = 24): V3Node {
+  if (!wide) {
+    return stack({ axis: 'vertical', align: 'stretch', gap: 2 },
+      stack({ axis: 'horizontal', align: 'baseline', justify: 'between', gap: 8, fill: true }, ...serviceNo(s, size), ...minutes(s, size, 'regular'), ...noTime(s, size - 4)),
+      stack({ axis: 'horizontal', align: 'center', justify: 'between', gap: 6, fill: true }, grow(...destination(s, 11)), ...meter(s, 8)))
+  }
+  return stack({ axis: 'horizontal', align: 'center', justify: 'between', gap: 10, fill: true },
+    modify(stack({ axis: 'horizontal', gap: 0 }, ...serviceNo(s, 28)), frame({ width: 62 })),
+    grow(stack({ axis: 'vertical', align: 'start', gap: 2 }, ...destination(s, 14),
+      stack({ axis: 'horizontal', align: 'center', gap: 7 }, ...meter(s, 10),
+        when(level(text(s.deck, 'label', { ...type(11), lines: 1 }), 'secondary'), ok(s), { field: s.deck, present: true }),
+        after(s, 11, 12)))),
+    ...minutes(s, 28, 'regular'), ...noTime(s, 24),
+  )
+}
+
+const favourites = (wide: boolean, limit: number, size = 24) => fitList(services, {
+  limit, filter: item => [favourite(item)],
+  row: item => modify(column(0, mini(item, wide, size)), padding({ horizontal: 0, vertical: 2 })),
+  remainderNoun: { one: 'favourite', other: 'favourites' },
+  empty: noFavourites('Add favourite services in the widget settings'),
+})
+
+/** 2x1: the soonest favourite alone, centred. */
+const single = stack({ axis: 'vertical', align: 'stretch', justify: 'center', gap: 0, fill: true },
+  stack({ axis: 'vertical', align: 'stretch', gap: 0 }, fitList(services, {
+    limit: 1, remainder: false, filter: item => [favourite(item)], row: item => column(0, mini(item, false)),
+    empty: noFavourites('No favourites set', 11),
+  })))
+
+const base = widget('satorusaka.sgbus.favourites', '2.2.0', 'Favourite buses', [a], {
+  '2x1': { root: single, padding: 'tight' },
+  '2x2': column(6, header('none'), favourites(false, 2, 20)),
+  '4x2': column(8, header(), favourites(true, 3)),
+}, settings, palette)
+
+export default preview(base, { reports: { arrivals: sample() }, settings: sampleSettings })

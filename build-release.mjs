@@ -12,12 +12,22 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { hakuDir, linkHaku } from './scripts/link-haku.mjs'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
-export const version = '2.1.0'
+export const version = '2.2.0'
+/** Each widget's source and key. */
+export const widgets = [
+  ['src/index.ts', 'satorusaka.sgbus.arrivals'],
+  ['src/departures.ts', 'satorusaka.sgbus.departures'],
+  ['src/favourites.ts', 'satorusaka.sgbus.favourites'],
+]
 
 /** The adapter's needs, which Studio asks for when someone adds the integration. */
 export const adapter = {
   household: true,
-  settings: [{ key: 'accountKey', label: 'LTA account key', type: 'text', secret: true, required: true, maxLength: 64 }],
+  settings: [
+    { key: 'accountKey', label: 'LTA account key', type: 'text', secret: true, required: true, maxLength: 64 },
+    // Stops beyond the 20 nearest, by the five-digit code on the stop's pole; the runtime module lists them first.
+    { key: 'extraStops', label: 'Extra bus stops', type: 'text', help: 'Codes of other stops to list, such as 59073, 83139. Each stop’s code is on its pole.', required: false, maxLength: 80 },
+  ],
 }
 
 /**
@@ -49,16 +59,18 @@ export async function buildRelease({ out = resolve(root, 'release'), manifestPat
   for (const file of await readdir(out)) if (file.endsWith('.json')) await rm(resolve(out, file))
   const { arrivals } = await import(pathToFileURL(resolve(root, 'src/capability.ts')).href)
   await writeFile(resolve(out, `${arrivals.name}.capability.json`), JSON.stringify(arrivals, null, 2) + '\n')
-  // The v3 CLI checks the widget against the standard capabilities plus this release's own.
+  // The v3 CLI checks each widget against the standard capabilities plus this release's own.
   const scratch = await mkdtemp(join(tmpdir(), 'sgbus-build-'))
   try {
     const { name, ...contract } = arrivals
     await writeFile(join(scratch, 'registry.json'), JSON.stringify({ [name]: contract }))
-    execFileSync(process.execPath, [
-      resolve(hakuDir, 'packages/sdk/src/v3/cli.ts'), 'build', resolve(root, 'src/index.ts'),
-      '--registry', join(scratch, 'registry.json'), '--out', join(scratch, 'widget.json'),
-    ], { stdio: ['ignore', 'ignore', 'inherit'], cwd: root })
-    await writeFile(resolve(out, 'satorusaka.sgbus.arrivals.widget.json'), await readFile(join(scratch, 'widget.json')))
+    for (const [source, key] of widgets) {
+      execFileSync(process.execPath, [
+        resolve(hakuDir, 'packages/sdk/src/v3/cli.ts'), 'build', resolve(root, source),
+        '--registry', join(scratch, 'registry.json'), '--out', join(scratch, `${key}.json`),
+      ], { stdio: ['ignore', 'ignore', 'inherit'], cwd: root })
+      await writeFile(resolve(out, `${key}.widget.json`), await readFile(join(scratch, `${key}.json`)))
+    }
   } finally {
     await rm(scratch, { recursive: true, force: true })
   }

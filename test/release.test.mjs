@@ -21,10 +21,13 @@ test('the committed release is what the SDK builds from src/index.ts, and Haku a
   const { repository, version } = JSON.parse(manifest)
   const validated = await validateExtensionRelease(manifest, repository, version, path => readFile(resolve(root, path)))
   assert.equal(validated.manifest.id, 'satorusaka.sgbus')
-  assert.deepEqual(validated.widgets.map(widget => [widget.key, widget.formatVersion]), [['satorusaka.sgbus.arrivals', 3]])
-  assert.deepEqual(validated.manifest.adapter, {
-    household: true, settings: [{ key: 'accountKey', label: 'LTA account key', type: 'text', secret: true, required: true, maxLength: 64 }],
-  })
+  assert.deepEqual(validated.widgets.map(widget => [widget.key, widget.formatVersion]), [
+    ['satorusaka.sgbus.arrivals', 3], ['satorusaka.sgbus.departures', 3], ['satorusaka.sgbus.favourites', 3],
+  ])
+  assert.deepEqual(validated.manifest.adapter.settings.map(({ key, secret, required }) => [key, secret, required]), [
+    ['accountKey', true, true], ['extraStops', false, false],
+  ])
+  assert.equal(validated.manifest.adapter.household, true)
   // The runtime module may reach only LTA DataMall, and only DataMall receives the key.
   const { runtime } = validated.manifest
   assert.equal(runtime.module.path, 'release/runtime.js')

@@ -78,12 +78,12 @@ after(() => {
 
 const release = async () => validateExtensionRelease(manifestBytes, 'satorusaka/haku-sg-bus-arrivals', JSON.parse(manifestBytes).version, path => readFileSync(resolve(root, path)))
 
-async function start(store = new Map(), { key = testKey, household = home } = {}) {
+async function start(store = new Map(), { key = testKey, household = home, extraStops } = {}) {
   const validated = await release()
   const logs = []
   const runner = await startRunner({
     code: readFileSync(resolve(root, validated.manifest.runtime.module.path), 'utf8'),
-    runtime: runtimeDeclarationFromManifest(validated.manifest), values: { accountKey: key }, household, store,
+    runtime: runtimeDeclarationFromManifest(validated.manifest), values: { accountKey: key, ...(extraStops === undefined ? {} : { extraStops }) }, household, store,
     onLog: (level, message) => logs.push(`${level} ${message}`),
     // The test refreshes back to back, not every 30 s, so it lifts the request rate; CPU and wall budgets stay as shipped.
     limits: { ...defaultRunnerLimits, burst: 100_000, perMinute: 100_000 },
@@ -155,6 +155,26 @@ test('the module lists the 20 nearest stops and reports boards Haku accepts, ins
     assert.equal(result.value[0].value.stop.code, '83139')
     assert.deepEqual([...new Set(seen.map(request => request.path.split('/').pop()))], ['BusArrival'])
   } finally { again.runner.stop() }
+})
+
+test('stops added by code in Extra bus stops come first and get boards and routes', { skip: !hasOpenssl }, async () => {
+  const store = new Map()
+  // 84009 and 83139 are among the nearest anyway; 10500 is a filler stop far away; 99999 doesn't exist.
+  const { runner, logs } = await start(store, { extraStops: '84009, 10500;99999 83139 84009' })
+  try {
+    const listed = await runner.call('catalog', [])
+    assert.equal(listed.error, undefined)
+    assert.deepEqual(listed.value.slice(0, 4).map(resource => [resource.key, resource.order]), [['84009', 0], ['10500', 1], ['83139', 2], ['83131', 3]])
+    assert.match(listed.value[0].label, /^Bedok Int · 84009 · \d+(\.\d)? km$/)
+    assert.equal(listed.value.filter(resource => resource.key === '83139').length, 1, 'a nearby stop typed again is listed once')
+    assert.equal(listed.value.length, 21, 'the 20 nearest (84009 and 83139 among them) and 10500')
+    assert.ok(logs.some(line => line.includes('no stop 99999')), logs.join('\n'))
+    const result = await runner.call('refresh', [['84009', '10500']])
+    assert.deepEqual(result.value.map(report => [report.key, report.value.stop.code]), [['84009', '84009'], ['10500', '10500']])
+    for (let tick = 0; tick < 20 && !logs.some(line => line.includes('Timetable loaded')); tick++) await runner.call('refresh', [['84009']])
+    const timetable = JSON.parse(store.get('timetable'))
+    assert.ok(timetable.codes.includes('10500') && timetable.routes.some(row => row.BusStopCode === '10500'), 'routes for the added stop')
+  } finally { runner.stop() }
 })
 
 test('catalog fails clearly on a key LTA turns down or with no household location', { skip: !hasOpenssl }, async () => {

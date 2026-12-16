@@ -136,11 +136,13 @@ export function boardReport({ stop, arrival, routes = [], services = new Map(), 
   board.sort((a, b) => order[a.status] - order[b.status]
     || (a.next && b.next ? Date.parse(a.next) - Date.parse(b.next) : 0)
     || byNumber(a.no, b.no))
-  const [first = null, ...later] = board.slice(0, 60)
+  const listed = board.slice(0, 40)
+  const [first = null, ...later] = listed
   return {
     stop: { code: stop.BusStopCode, name: tidy(stop.Description) || stop.BusStopCode, road: tidy(stop.RoadName) || null },
     first,
     later,
+    services: listed,
     updatedAt: now.toISOString(),
   }
 }

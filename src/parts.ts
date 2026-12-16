@@ -1,0 +1,174 @@
+// Pieces the bus widgets share: the service row, minutes, crowding meters, icons for words, the favourite's star, the
+// header, the palette, the favourites setting and the made-up sample data. Each widget file builds its own layouts.
+import {
+  among, fitList, frame, icon, input, level, marquee, modify, padding, paint, rect, scene, setting, stack, text, textSetting, value, when,
+} from '@haku/sdk/v3'
+import type { V3Node, V3Predicate, V3Ref } from '@haku/sdk/v3'
+import { arrivals } from './capability.ts'
+
+/** Every widget's one input: a stop's board. */
+export const a = input('arrivals', arrivals.name)
+export type Service = Readonly<Record<string, V3Ref>>
+/** A field of the report as a service, such as `first`. */
+export const at = (path: string): Service => new Proxy({}, { get: (_, name) => a.field(`${path}.${String(name)}`) })
+export const is = (field: V3Ref, equals: string | boolean): V3Predicate => ({ field, equals })
+export const ok = (s: Service) => is(s.status, 'ok')
+const notOk = (s: Service): V3Predicate => ({ field: s.status, equals: 'ok', not: true })
+export const type = (size: number, weight: 'regular' | 'medium' | 'bold' = 'regular') => ({ size, weight })
+const loads = ['seats', 'standing', 'full'] as const
+const loadNames = { seats: 'Seats available', standing: 'Standing available', full: 'Limited standing' } as const
+export const column = (gap: number, ...children: V3Node[]) => stack({ axis: 'vertical', align: 'stretch', justify: 'start', gap, fill: true }, ...children)
+export const grow = (...children: V3Node[]) => stack({ axis: 'horizontal', align: 'center', gap: 0, fill: true }, ...children)
+
+/** The services the Owner stars on each tile, typed as numbers: "858, 85". Haku matches whole numbers, any case. */
+export const settings = { favourites: textSetting('Favourite services', '') }
+const favourites = setting(settings, 'favourites')
+export const favourite = (s: Service): V3Predicate => among(s.no, favourites)
+
+export const palette = {
+  service: { light: '#13703d', dark: '#57d38c' },
+  seats: { light: '#1f9d55', dark: '#4cd97b' },
+  standing: { light: '#c98a00', dark: '#f5b83d' },
+  full: { light: '#d1372c', dark: '#ff6b5e' },
+  favourite: { light: '#b8860b', dark: '#ffd166' },
+}
+
+/**
+ * How crowded the bus is, as three segments: one lit for seats, two for standing, three for limited standing, in LTA's
+ * colours, the rest in the track colour.
+ */
+export function meter(s: Service, height: number): V3Node[] {
+  return loads.map((load, index) => {
+    const lit = index + 1
+    const bar = Math.round(height * 0.5 * 10) / 10, gap = Math.max(1.5, height * 0.22)
+    const width = Math.round((bar * 3 + gap * 2) * 10) / 10
+    const marks = [0, 1, 2].map(i => rect(i * (bar + gap), 0, bar, height, i < lit ? load : 'track', bar / 2))
+    return when(modify(scene([width, height], marks, { equivalent: loadNames[load] }), frame({ width, height })), ok(s), is(s.load, load))
+  })
+}
+
+/** Minutes to the next bus, rounded down, Arr under a minute, with a small "min". Faded from the timetable. */
+export function minutes(s: Service, size: number, weight: 'regular' | 'medium' = 'medium'): V3Node[] {
+  const shown = (ink: 'primary' | 'tertiary') => value(s.next, {
+    format: 'minutes', words: { zero: 'Arr' }, unit: 'min', unitStyle: 'compact', fallback: '—', level: ink,
+    typography: type(size, weight), unitTypography: { size: Math.max(10, Math.round(size * 0.55)), weight: 'regular' },
+  })
+  return [when(shown('primary'), ok(s), is(s.nextLive, true)), when(shown('tertiary'), ok(s), is(s.nextLive, false))]
+}
+
+/**
+ * The bus after: in the rows the number alone, no "min"; under the hero, where there is room, with a small "min".
+ * Faded from the timetable; a dash when there is none.
+ */
+export function then(s: Service, size: number, unit = false): V3Node[] {
+  const shown = (live: boolean) => value(s.then, {
+    format: 'minutes', words: { zero: 'Arr' }, fallback: '—', level: live ? 'secondary' : 'tertiary', typography: type(size),
+    ...(unit ? { unit: 'min', unitStyle: 'compact' as const, unitTypography: { size: 10, weight: 'regular' as const } } : {}),
+  })
+  return [when(shown(true), ok(s), is(s.thenLive, true)), when(shown(false), ok(s), is(s.thenLive, false))]
+}
+
+/** The bus after with an arrow and a small "min": "→ 9 min". Not after a last bus. */
+export const after = (s: Service, size: number, arrow = size + 1): V3Node => when(stack({ axis: 'horizontal', align: 'center', gap: 2 },
+  level(icon('arrow_forward', 'Then', arrow), 'secondary'), ...then(s, size, true)), ok(s), is(s.lastBus, false), { field: s.then, present: true })
+
+/** Why there is no time, as an icon: an hourglass while the service runs with no estimate, a stop sign outside its hours. */
+export const noTime = (s: Service, size: number): V3Node[] => [
+  when(level(icon('hourglass_empty', 'No estimate available', size), 'tertiary'), is(s.status, 'noEstimate')),
+  when(level(icon('block', 'Not in operation', size), 'tertiary'), is(s.status, 'notInOperation')),
+]
+
+export function serviceNo(s: Service, size: number, width?: number): V3Node[] {
+  const number = () => {
+    const node = text(s.no, 'name', { ...type(size, 'bold'), numerals: 'tabular', lines: 1 })
+    return width ? modify(node, frame({ width })) : node
+  }
+  return [when(paint(number(), 'service'), ok(s)), when(level(number(), 'tertiary'), notOk(s))]
+}
+
+/** A favourite's mark: a small filled star in gold. */
+export const star = (s: Service, size: number): V3Node => when(paint(icon('star', 'Favourite', size, true), 'favourite'), favourite(s))
+
+/** The service number with a favourite's star tucked after it, in a fixed column so destinations still line up. */
+export function numbered(s: Service, size: number, width?: number): V3Node {
+  const node = stack({ axis: 'horizontal', align: 'center', gap: 2 }, ...serviceNo(s, size), star(s, Math.min(16, Math.max(10, Math.round(size * 0.5)))))
+  return width ? modify(node, frame({ width })) : node
+}
+
+/** Where the bus goes. A loop service gets a loop icon in place of the word "Loop". */
+export function destination(s: Service, size: number): V3Node[] {
+  // A destination too long for its box loops like iOS rather than cutting off.
+  const words = (dim: boolean) => {
+    const node = marquee(text(s.destination, 'body', { ...type(size), lines: 1, numerals: 'proportional' }))
+    return dim ? level(node, 'tertiary') : node
+  }
+  const loop = (dim: boolean) => stack({ axis: 'horizontal', align: 'center', gap: 4 },
+    level(icon('repeat', 'Loop', Math.round(size * 1.05)), dim ? 'tertiary' : 'secondary'), words(dim))
+  return [
+    when(words(false), ok(s), is(s.loop, false)), when(loop(false), ok(s), is(s.loop, true)),
+    when(words(true), notOk(s), is(s.loop, false)), when(loop(true), notOk(s), is(s.loop, true)),
+  ]
+}
+
+export type RowOptions = { then?: boolean; short?: boolean; size?: number }
+/** One service on a line: number (and star), destination, crowding, minutes, and the bus after where there is room. */
+export function row(s: Service, options: RowOptions = {}): V3Node {
+  const size = options.size ?? 13
+  // Minutes sit right-aligned in a fixed column, so every row's meter lines up whatever the number's width.
+  const time = stack({ axis: 'horizontal', align: 'center', gap: 5 },
+    ...meter(s, Math.round(size * 0.7)),
+    modify(stack({ axis: 'horizontal', justify: 'end', align: 'center', gap: 0, fill: true }, ...minutes(s, size), ...noTime(s, size + 1)), frame({ width: Math.round(size * 3.1) })))
+  return stack({ axis: 'horizontal', align: 'center', justify: 'between', gap: 8, fill: true },
+    numbered(s, size, Math.round(size * 3.3)),
+    ...(options.short ? [] : [grow(...destination(s, size))]),
+    time,
+    ...(options.then ? [modify(stack({ axis: 'horizontal', justify: 'end', align: 'baseline', gap: 0, fill: true }, ...then(s, size)), frame({ width: Math.round(size * 1.85) }))] : []),
+  )
+}
+
+/** A fitted list of services. `air` adds room above and below each row. */
+export const list = (source: V3Ref, options: RowOptions & { air?: number; empty?: string; pin?: boolean } = {}) => fitList(source, {
+  limit: 14,
+  row: item => options.air ? modify(column(0, row(item, options)), padding({ horizontal: 0, vertical: options.air })) : column(0, row(item, options)),
+  ...(options.pin ? { pin: (item: Service) => [favourite(item)] } : {}),
+  remainderNoun: { one: 'service', other: 'services' },
+  empty: level(text(options.empty ?? 'No services', 'label', type(13)), 'tertiary'),
+})
+
+/** "NEXT BUS", the caption over the hero (or at the end of the header line where height is short). */
+export const nextLabel = level(text('Next bus', 'caption', { size: 11, transform: 'uppercase', tracking: 'wide', weight: 'medium' }), 'tertiary')
+/** The stop's name, then its code, the "Next bus" label or nothing. */
+export const header = (end: 'code' | 'label' | 'none' = 'code'): V3Node => stack({ axis: 'horizontal', align: 'baseline', justify: 'between', gap: 6 },
+  level(text(a.field('stop.name'), 'label', { ...type(13, 'medium'), lines: 1, numerals: 'proportional' }), 'secondary'),
+  ...(end === 'code' ? [level(text(a.field('stop.code'), 'label', { ...type(13), numerals: 'tabular' }), 'tertiary')] : end === 'label' ? [nextLabel] : []))
+
+/** Made-up sample data for the catalog, the preview and the loading skeleton: not real LTA data. */
+export function sample() {
+  const moment = Date.parse('2026-12-12T10:09:30Z')
+  const time = (minutes: number) => new Date(moment + minutes * 60_000 + 20_000).toISOString()
+  const s = (no: string, destination: string, next: number | null, then: number | null, more: Record<string, unknown> = {}) => ({
+    no, destination, loop: false, status: next === null ? 'noEstimate' : 'ok', next: next === null ? null : time(next), nextLive: true,
+    load: next === null ? null : 'seats', deck: next === null ? null : 'Single deck', then: then === null ? null : time(then),
+    thenLive: true, lastBus: false, ...more,
+  })
+  const services = [
+    s('858', 'Changi Airport', 0, 9, { deck: 'Double deck' }),
+    s('969', 'Woodlands Int', 2, 14, { load: 'standing' }),
+    s('811', 'Yishun Ave 6', 4, 12, { loop: true }),
+    s('85', 'Punggol Temp Int', 6, 18, { load: 'full' }),
+    s('857', 'Bt Merah Int', 7, 21, { load: 'standing', thenLive: false }),
+    s('171', 'Bt Batok Int', 11, 25),
+    s('39', 'Pasir Ris Int', 13, null, { load: 'standing', nextLive: false }),
+    s('812', 'Yishun Ave 2', 17, 32, { loop: true, thenLive: false }),
+    s('853', 'Bishan Int', 19, 31),
+    s('860', 'Yishun Int', null, null),
+    s('804', 'Yishun Ave 4', null, null, { loop: true, status: 'notInOperation' }),
+  ]
+  const [first, ...later] = services
+  return {
+    stop: { code: '59073', name: 'Opp Yishun Stn', road: 'Yishun Ave 2' }, first, later, services,
+    updatedAt: new Date(moment).toISOString(),
+  }
+}
+/** The preview's favourites. */
+export const sampleSettings = { favourites: '858, 85' }
