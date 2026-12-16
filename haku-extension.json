@@ -3,14 +3,14 @@
   "id": "satorusaka.sgbus",
   "title": "Singapore bus arrivals",
   "repository": "satorusaka/haku-sg-bus-arrivals",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "compatibility": {
     "serverMajor": 1
   },
   "widgets": [
     {
       "path": "release/satorusaka.sgbus.arrivals.widget.json",
-      "sha256": "d2e76307800aa4125e197d4be825d59d038070055ce758bf038f7bfa3ed2d798"
+      "sha256": "f7df2021fdff5e4eef2ba747a028f43efc7ed29d73d0d82a790fd42bcb5a81bc"
     }
   ],
   "capabilities": [

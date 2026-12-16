@@ -3,7 +3,7 @@
 // and icons in place of words (loop, last bus, no estimate, not in operation).
 // The runtime module in runtime/ reports the capability in capability.ts. Build the release files with `npm run build`.
 import {
-  fitList, frame, icon, input, level, modify, paint, preview, rect, rule, scene, stack, text, value, when, widget,
+  fitList, frame, icon, input, level, marquee, modify, paint, preview, rect, rule, scene, stack, text, value, when, widget,
 } from '@haku/sdk/v3'
 import type { V3Node, V3Predicate, V3Ref } from '@haku/sdk/v3'
 import { arrivals } from './capability.ts'
@@ -71,8 +71,9 @@ function serviceNo(s: Service, size: number, width?: number): V3Node[] {
 
 /** Where the bus goes. A loop service gets a loop icon in place of the word "Loop". */
 function destination(s: Service, size: number): V3Node[] {
+  // A destination too long for its box loops like iOS rather than cutting off.
   const words = (dim: boolean) => {
-    const node = text(s.destination, 'body', { ...type(size), lines: 1, numerals: 'proportional' })
+    const node = marquee(text(s.destination, 'body', { ...type(size), lines: 1, numerals: 'proportional' }))
     return dim ? level(node, 'tertiary') : node
   }
   const loop = (dim: boolean) => stack({ axis: 'horizontal', align: 'center', gap: 4 },
@@ -148,7 +149,7 @@ const compact = stack({ axis: 'vertical', align: 'stretch', justify: 'center', g
   stack({ axis: 'vertical', align: 'stretch', gap: 0 },
     fitList(a.field('later'), { limit: 1, remainder: false, row: item => column(0, row(item, { short: true })) })))
 
-const base = widget('satorusaka.sgbus.arrivals', '2.0.0', 'Bus arrivals', [a], {
+const base = widget('satorusaka.sgbus.arrivals', '2.1.0', 'Bus arrivals', [a], {
   '2x1': { root: compact, padding: 'tight' },
   '2x2': column(8, header('none'), hero('square'), rule(), board({ short: true })),
   '4x2': column(6, header('label'), hero('wide', false, false), rule(), board({ then: true })),
