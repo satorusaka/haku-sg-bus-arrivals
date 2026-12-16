@@ -28,8 +28,8 @@ function mini(s: Service, wide: boolean, size = 24): V3Node {
 }
 
 /** Favourites that don't fit loop upward like the marquee; under reduced motion, as many as fit and "N more". */
-const favourites = (wide: boolean, limit: number, size = 24) => fitList(services, {
-  limit, filter: item => [favourite(item)], overflow: 'scroll',
+const favourites = (wide: boolean, size = 24) => fitList(services, {
+  limit: 40, filter: item => [favourite(item)], overflow: 'scroll',
   row: item => modify(column(0, mini(item, wide, size)), padding({ horizontal: 0, vertical: 2 })),
   remainderNoun: { one: 'favourite', other: 'favourites' },
   empty: noFavourites('Add favourite services in the widget settings'),
@@ -44,8 +44,8 @@ const single = stack({ axis: 'vertical', align: 'stretch', justify: 'center', ga
 
 const base = widget('satorusaka.sgbus.favourites', '2.2.0', 'Favourite buses', [a], {
   '2x1': { root: single, padding: 'tight' },
-  '2x2': column(6, header('none'), favourites(false, 2, 20)),
-  '4x2': column(8, header(), favourites(true, 3)),
+  '2x2': column(6, header('none'), favourites(false, 20)),
+  '4x2': column(8, header(), favourites(true)),
 }, settings, palette)
 
 export default preview(base, { reports: { arrivals: sample() }, settings: sampleSettings })

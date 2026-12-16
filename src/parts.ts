@@ -131,7 +131,7 @@ export function row(s: Service, options: RowOptions = {}): V3Node {
  * rows and says "N more services". `air` adds room above and below each row.
  */
 export const list = (source: V3Ref, options: RowOptions & { air?: number; empty?: string; pin?: boolean } = {}) => fitList(source, {
-  limit: 14,
+  limit: 40,
   overflow: 'scroll',
   row: item => options.air ? modify(column(0, row(item, options)), padding({ horizontal: 0, vertical: options.air })) : column(0, row(item, options)),
   ...(options.pin ? { pin: (item: Service) => [favourite(item)] } : {}),
