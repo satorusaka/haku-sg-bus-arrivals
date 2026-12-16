@@ -141,9 +141,12 @@ function hero(size: 'wide' | 'square', deck = false, labelled = true): V3Node {
   )
 }
 
-/** 2×1: the next two services as a tiny board: number, load and minutes. A destination wouldn't fit. */
-const compact = column(4, row(first, { short: true }),
-  fitList(a.field('later'), { limit: 1, remainder: false, row: item => column(0, row(item, { short: true })) }))
+/** 2×1: the next two services as a tiny board, centred in the tile: number, load and minutes. A destination wouldn't fit. */
+const compact = stack({ axis: 'vertical', align: 'stretch', justify: 'center', gap: 4, fill: true },
+  // In a plain column, so the row keeps its own height and the pair can centre.
+  stack({ axis: 'vertical', align: 'stretch', gap: 0 }, row(first, { short: true })),
+  stack({ axis: 'vertical', align: 'stretch', gap: 0 },
+    fitList(a.field('later'), { limit: 1, remainder: false, row: item => column(0, row(item, { short: true })) })))
 
 const base = widget('satorusaka.sgbus.arrivals', '2.0.0', 'Bus arrivals', [a], {
   '2x1': { root: compact, padding: 'tight' },
