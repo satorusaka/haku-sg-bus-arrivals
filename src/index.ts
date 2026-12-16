@@ -43,10 +43,14 @@ function minutes(s: Service, size: number, weight: 'regular' | 'medium' = 'mediu
   return [when(shown('primary'), ok(s), is(s.nextLive, true)), when(shown('tertiary'), ok(s), is(s.nextLive, false))]
 }
 
-/** The bus after: the number alone, no "min". Faded from the timetable; a dash when there is none. */
-function then(s: Service, size: number, ink: 'secondary' | 'tertiary' = 'secondary'): V3Node[] {
+/**
+ * The bus after: in the rows the number alone, no "min"; under the hero, where there is room, with a small "min".
+ * Faded from the timetable; a dash when there is none.
+ */
+function then(s: Service, size: number, unit = false): V3Node[] {
   const shown = (live: boolean) => value(s.then, {
-    format: 'minutes', words: { zero: 'Arr' }, fallback: '—', level: live ? ink : 'tertiary', typography: type(size),
+    format: 'minutes', words: { zero: 'Arr' }, fallback: '—', level: live ? 'secondary' : 'tertiary', typography: type(size),
+    ...(unit ? { unit: 'min', unitStyle: 'compact' as const, unitTypography: { size: 10, weight: 'regular' as const } } : {}),
   })
   return [when(shown(true), ok(s), is(s.thenLive, true)), when(shown(false), ok(s), is(s.thenLive, false))]
 }
@@ -127,7 +131,7 @@ function hero(size: 'wide' | 'square', deck = false, labelled = true): V3Node {
         level(icon('bedtime', 'Last bus', 13), 'secondary'), quiet('Last bus')), ok(s), is(s.lastBus, true)),
     ),
     when(stack({ axis: 'horizontal', align: 'center', gap: 2 },
-      level(icon('arrow_forward', 'Then', 14), 'secondary'), ...then(s, 13)), ok(s), is(s.lastBus, false), { field: s.then, present: true }),
+      level(icon('arrow_forward', 'Then', 14), 'secondary'), ...then(s, 13, true)), ok(s), is(s.lastBus, false), { field: s.then, present: true }),
   )
   return block(1,
     ...(labelled ? [nextLabel] : []),

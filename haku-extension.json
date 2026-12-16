@@ -10,7 +10,7 @@
   "widgets": [
     {
       "path": "release/satorusaka.sgbus.arrivals.widget.json",
-      "sha256": "01c8be255b89a9f38a13b4a39ee9984e17f63d378a69977ed466453c18d24bd7"
+      "sha256": "2261ece437df1a0ccc8b952f95fe801c16bcffa9d971b82b5e4c936291a1b58c"
     }
   ],
   "capabilities": [
