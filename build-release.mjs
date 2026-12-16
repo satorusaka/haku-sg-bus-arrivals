@@ -1,21 +1,23 @@
-// Builds the release files from src/index.ts with the Haku SDK, bundles the runtime module from runtime/module.mjs, and
+// Builds the release files: the capability from src/capability.ts, the widget from src/index.ts with Haku's widget SDK v3,
+// and bundles the runtime module from runtime/module.mjs, and
 // writes haku-extension.json, at the repository root, with their digests. Haku installs from the root manifest of the
 // tag v<version>.
 //   npm run build  (HAKU_DIR points at a Haku checkout; default ../Haku)
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { relative, resolve } from 'node:path'
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { hakuDir, linkHaku } from './scripts/link-haku.mjs'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
-export const version = '1.1.0'
+export const version = '2.0.0'
 
 /** The adapter's needs, which Studio asks for when someone adds the integration. */
 export const adapter = {
   household: true,
-  settings: [{ key: 'accountKey', label: 'LTA account key', secret: true, required: true, maxLength: 64 }],
+  settings: [{ key: 'accountKey', label: 'LTA account key', type: 'text', secret: true, required: true, maxLength: 64 }],
 }
 
 /**
@@ -45,7 +47,21 @@ export async function buildRelease({ out = resolve(root, 'release'), manifestPat
   await linkHaku()
   await mkdir(out, { recursive: true })
   for (const file of await readdir(out)) if (file.endsWith('.json')) await rm(resolve(out, file))
-  execFileSync(process.execPath, [resolve(hakuDir, 'packages/sdk/src/cli.ts'), 'build', resolve(root, 'src/index.ts'), '--out', out], { stdio: 'inherit', cwd: root })
+  const { arrivals } = await import(pathToFileURL(resolve(root, 'src/capability.ts')).href)
+  await writeFile(resolve(out, `${arrivals.name}.capability.json`), JSON.stringify(arrivals, null, 2) + '\n')
+  // The v3 CLI checks the widget against the standard capabilities plus this release's own.
+  const scratch = await mkdtemp(join(tmpdir(), 'sgbus-build-'))
+  try {
+    const { name, ...contract } = arrivals
+    await writeFile(join(scratch, 'registry.json'), JSON.stringify({ [name]: contract }))
+    execFileSync(process.execPath, [
+      resolve(hakuDir, 'packages/sdk/src/v3/cli.ts'), 'build', resolve(root, 'src/index.ts'),
+      '--registry', join(scratch, 'registry.json'), '--out', join(scratch, 'widget.json'),
+    ], { stdio: ['ignore', 'ignore', 'inherit'], cwd: root })
+    await writeFile(resolve(out, 'satorusaka.sgbus.arrivals.widget.json'), await readFile(join(scratch, 'widget.json')))
+  } finally {
+    await rm(scratch, { recursive: true, force: true })
+  }
   const base = resolve(manifestPath, '..')
   const moduleFile = await buildRuntimeModule(resolve(out, 'runtime.js'))
   const files = (await readdir(out)).sort()

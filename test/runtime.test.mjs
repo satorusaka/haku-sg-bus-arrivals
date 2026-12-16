@@ -134,10 +134,10 @@ test('the module lists the 20 nearest stops and reports boards Haku accepts, ins
       services: new Map(services.map(row => [`${row.ServiceNo}:${row.Direction}`, row])),
       names: new Map(stops.map(stop => [stop.BusStopCode, stop.Description])), now: new Date(),
     })
-    const shape = report => report.services.map(({ no, destination, loop, next, then, load }) => ({ no, destination, loop, next, then, load }))
+    const shape = report => [report.first, ...report.later].map(({ no, destination, loop, next, then, load }) => ({ no, destination, loop, next, then, load }))
       .sort((a, b) => a.no.localeCompare(b.no))
     assert.deepEqual(shape(board), shape(expected), 'the timetable names destinations and adds services LTA left out')
-    assert.ok(board.services.some(service => service.no === '854'), '854 comes from the routes')
+    assert.ok(board.later.some(service => service.no === '854'), '854 comes from the routes')
 
     const saved = [...store.keys()].sort()
     assert.deepEqual(saved, ['stops', 'timetable'])

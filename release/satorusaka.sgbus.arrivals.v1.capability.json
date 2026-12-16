@@ -4,8 +4,8 @@
     "type": "object",
     "required": [
       "stop",
-      "services",
-      "more",
+      "first",
+      "later",
       "updatedAt"
     ],
     "properties": {
@@ -31,15 +31,91 @@
           }
         }
       },
-      "services": {
+      "first": {
+        "type": "object",
+        "required": [
+          "no",
+          "destination",
+          "loop",
+          "status",
+          "next",
+          "nextLive",
+          "load",
+          "deck",
+          "then",
+          "thenLive",
+          "lastBus"
+        ],
+        "properties": {
+          "no": {
+            "type": "string",
+            "maxLength": 5
+          },
+          "destination": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "loop": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "maxLength": 16,
+            "enum": [
+              "ok",
+              "noEstimate",
+              "notInOperation"
+            ]
+          },
+          "next": {
+            "type": "string",
+            "maxLength": 32,
+            "nullable": true
+          },
+          "nextLive": {
+            "type": "boolean"
+          },
+          "load": {
+            "type": "string",
+            "maxLength": 8,
+            "enum": [
+              "seats",
+              "standing",
+              "full"
+            ],
+            "nullable": true
+          },
+          "deck": {
+            "type": "string",
+            "maxLength": 16,
+            "enum": [
+              "Single deck",
+              "Double deck",
+              "Bendy"
+            ],
+            "nullable": true
+          },
+          "then": {
+            "type": "string",
+            "maxLength": 32,
+            "nullable": true
+          },
+          "thenLive": {
+            "type": "boolean"
+          },
+          "lastBus": {
+            "type": "boolean"
+          }
+        },
+        "nullable": true
+      },
+      "later": {
         "type": "array",
-        "maxItems": 60,
+        "maxItems": 59,
         "items": {
           "type": "object",
           "required": [
-            "rank",
             "no",
-            "noPadded",
             "destination",
             "loop",
             "status",
@@ -52,18 +128,9 @@
             "lastBus"
           ],
           "properties": {
-            "rank": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 59
-            },
             "no": {
               "type": "string",
               "maxLength": 5
-            },
-            "noPadded": {
-              "type": "string",
-              "maxLength": 8
             },
             "destination": {
               "type": "string",
@@ -120,28 +187,6 @@
             "lastBus": {
               "type": "boolean"
             }
-          }
-        }
-      },
-      "more": {
-        "type": "object",
-        "required": [
-          "after2",
-          "after5",
-          "after8"
-        ],
-        "properties": {
-          "after2": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "after5": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "after8": {
-            "type": "integer",
-            "minimum": 0
           }
         }
       },

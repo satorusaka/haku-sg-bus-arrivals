@@ -1,213 +1,178 @@
-// Singapore bus arrivals: one capability, reported by the adapter in adapter/, and the departures-board widget (direction D,
-// Platform focus, in docs/PLAN.md). Build the release files with `npm run build`.
+// Singapore bus arrivals on Haku widget SDK v3: the departures board (direction D, Platform focus, in docs/PLAN.md),
+// refined 17 Dec 2026: a "Next bus" label, segment meters for how crowded each bus is, the bus after as a bare number,
+// and icons in place of words (loop, last bus, no estimate, not in operation).
+// The runtime module in runtime/ reports the capability in capability.ts. Build the release files with `npm run build`.
 import {
-  and, Caption, defineCapability, defineWidget, eq, fallback, format, gt, HStack, item, join, Label, match, ne, not, palette, Repeat,
-  Shape, Spacer, Text, VStack,
-} from '@haku/sdk'
-import type { V2WidgetNode } from '@haku/sdk'
+  fitList, frame, icon, input, level, modify, paint, preview, rect, rule, scene, stack, text, value, when, widget,
+} from '@haku/sdk/v3'
+import type { V3Node, V3Predicate, V3Ref } from '@haku/sdk/v3'
+import { arrivals } from './capability.ts'
 
-type Expr = Parameters<typeof not>[0]
-
-const bus = (nullable = false) => ({ type: 'string' as const, maxLength: 32, nullable })
+const a = input('arrivals', arrivals.name)
+type Service = Readonly<Record<string, V3Ref>>
+const first: Service = new Proxy({}, { get: (_, name) => a.field(`first.${String(name)}`) })
+const is = (field: V3Ref, equals: string | boolean): V3Predicate => ({ field, equals })
+const ok = (s: Service) => is(s.status, 'ok')
+const notOk = (s: Service): V3Predicate => ({ field: s.status, equals: 'ok', not: true })
+const type = (size: number, weight: 'regular' | 'medium' | 'bold' = 'regular') => ({ size, weight })
+const loads = ['seats', 'standing', 'full'] as const
+const loadNames = { seats: 'Seats available', standing: 'Standing available', full: 'Limited standing' } as const
+const column = (gap: number, ...children: V3Node[]) => stack({ axis: 'vertical', align: 'stretch', justify: 'start', gap, fill: true }, ...children)
+const grow = (...children: V3Node[]) => stack({ axis: 'horizontal', align: 'center', gap: 0, fill: true }, ...children)
 
 /**
- * One bus stop's next buses, as LTA DataMall reports them. Services with a next bus come first, soonest first; services
- * with no time follow, dimmed. `rank` is each service's place in that order, from 0. `more` counts the services a board
- * of 2, 5 or 8 rows (the next bus and the rest) leaves out, since a widget can't do arithmetic.
+ * How crowded the bus is, as three segments: one lit for seats, two for standing, three for limited standing, in LTA's
+ * colours, the rest in the track colour.
  */
-export const arrivals = defineCapability({
-  name: 'satorusaka.sgbus.arrivals.v1',
-  report: {
-    type: 'object',
-    required: ['stop', 'services', 'more', 'updatedAt'],
-    properties: {
-      stop: {
-        type: 'object', required: ['code', 'name'],
-        properties: { code: { type: 'string', maxLength: 5 }, name: { type: 'string', maxLength: 64 }, road: { type: 'string', maxLength: 64, nullable: true } },
-      },
-      services: {
-        type: 'array', maxItems: 60,
-        items: {
-          type: 'object',
-          required: ['rank', 'no', 'noPadded', 'destination', 'loop', 'status', 'next', 'nextLive', 'load', 'deck', 'then', 'thenLive', 'lastBus'],
-          properties: {
-            rank: { type: 'integer', minimum: 0, maximum: 59 },
-            no: { type: 'string', maxLength: 5 },
-            /** The number padded with figure spaces to three digits' width, so a board's destinations line up. */
-            noPadded: { type: 'string', maxLength: 8 },
-            destination: { type: 'string', maxLength: 64 },
-            /** A loop service: `destination` is where it turns back. */
-            loop: { type: 'boolean' },
-            /** ok: a next bus is known. noEstimate: in operation with no estimate. notInOperation: outside its hours. */
-            status: { type: 'string', maxLength: 16, enum: ['ok', 'noEstimate', 'notInOperation'] },
-            /** When the next bus arrives (ISO 8601), counted down on the display. */
-            next: bus(true),
-            /** True when the time comes from the bus's GPS, false when from the timetable. */
-            nextLive: { type: 'boolean' },
-            load: { type: 'string', maxLength: 8, enum: ['seats', 'standing', 'full'], nullable: true },
-            deck: { type: 'string', maxLength: 16, enum: ['Single deck', 'Double deck', 'Bendy'], nullable: true },
-            /** The bus after it. */
-            then: bus(true),
-            thenLive: { type: 'boolean' },
-            /** The next bus is the service's last today. */
-            lastBus: { type: 'boolean' },
-          },
-        },
-      },
-      more: {
-        type: 'object', required: ['after2', 'after5', 'after8'],
-        properties: { after2: { type: 'integer', minimum: 0 }, after5: { type: 'integer', minimum: 0 }, after8: { type: 'integer', minimum: 0 } },
-      },
-      updatedAt: { type: 'string', maxLength: 32 },
-    },
-  },
-  actions: {},
+function meter(s: Service, height: number): V3Node[] {
+  return loads.map((load, index) => {
+    const lit = index + 1
+    const bar = Math.round(height * 0.5 * 10) / 10, gap = Math.max(1.5, height * 0.22)
+    const width = Math.round((bar * 3 + gap * 2) * 10) / 10
+    const marks = [0, 1, 2].map(i => rect(i * (bar + gap), 0, bar, height, i < lit ? load : 'track', bar / 2))
+    return when(modify(scene([width, height], marks, { equivalent: loadNames[load] }), frame({ width, height })), ok(s), is(s.load, load))
+  })
+}
+
+/** Minutes to the next bus, rounded down, Arr under a minute, with a small "min". Faded from the timetable. */
+function minutes(s: Service, size: number, weight: 'regular' | 'medium' = 'medium'): V3Node[] {
+  const shown = (ink: 'primary' | 'tertiary') => value(s.next, {
+    format: 'minutes', words: { zero: 'Arr' }, unit: 'min', unitStyle: 'compact', fallback: '—', level: ink,
+    typography: type(size, weight), unitTypography: { size: Math.max(10, Math.round(size * 0.55)), weight: 'regular' },
+  })
+  return [when(shown('primary'), ok(s), is(s.nextLive, true)), when(shown('tertiary'), ok(s), is(s.nextLive, false))]
+}
+
+/**
+ * The bus after: in the rows the number alone, no "min"; under the hero, where there is room, with a small "min".
+ * Faded from the timetable; a dash when there is none.
+ */
+function then(s: Service, size: number, unit = false): V3Node[] {
+  const shown = (live: boolean) => value(s.then, {
+    format: 'minutes', words: { zero: 'Arr' }, fallback: '—', level: live ? 'secondary' : 'tertiary', typography: type(size),
+    ...(unit ? { unit: 'min', unitStyle: 'compact' as const, unitTypography: { size: 10, weight: 'regular' as const } } : {}),
+  })
+  return [when(shown(true), ok(s), is(s.thenLive, true)), when(shown(false), ok(s), is(s.thenLive, false))]
+}
+
+/** Why there is no time, as an icon: an hourglass while the service runs with no estimate, a stop sign outside its hours. */
+const noTime = (s: Service, size: number): V3Node[] => [
+  when(level(icon('hourglass_empty', 'No estimate available', size), 'tertiary'), is(s.status, 'noEstimate')),
+  when(level(icon('block', 'Not in operation', size), 'tertiary'), is(s.status, 'notInOperation')),
+]
+
+function serviceNo(s: Service, size: number, width?: number): V3Node[] {
+  const number = () => {
+    const node = text(s.no, 'name', { ...type(size, 'bold'), numerals: 'tabular', lines: 1 })
+    return width ? modify(node, frame({ width })) : node
+  }
+  return [when(paint(number(), 'service'), ok(s)), when(level(number(), 'tertiary'), notOk(s))]
+}
+
+/** Where the bus goes. A loop service gets a loop icon in place of the word "Loop". */
+function destination(s: Service, size: number): V3Node[] {
+  const words = (dim: boolean) => {
+    const node = text(s.destination, 'body', { ...type(size), lines: 1, numerals: 'proportional' })
+    return dim ? level(node, 'tertiary') : node
+  }
+  const loop = (dim: boolean) => stack({ axis: 'horizontal', align: 'center', gap: 4 },
+    level(icon('repeat', 'Loop', Math.round(size * 1.05)), dim ? 'tertiary' : 'secondary'), words(dim))
+  return [
+    when(words(false), ok(s), is(s.loop, false)), when(loop(false), ok(s), is(s.loop, true)),
+    when(words(true), notOk(s), is(s.loop, false)), when(loop(true), notOk(s), is(s.loop, true)),
+  ]
+}
+
+function row(s: Service, options: { then?: boolean; short?: boolean; size?: number } = {}): V3Node {
+  const size = options.size ?? 13
+  // Minutes sit right-aligned in a fixed column, so every row's meter lines up whatever the number's width.
+  const time = stack({ axis: 'horizontal', align: 'center', gap: 5 },
+    ...meter(s, 9),
+    modify(stack({ axis: 'horizontal', justify: 'end', align: 'center', gap: 0, fill: true }, ...minutes(s, size), ...noTime(s, size + 1)), frame({ width: 40 })))
+  return stack({ axis: 'horizontal', align: 'center', justify: 'between', gap: 8, fill: true },
+    ...serviceNo(s, size, 30),
+    ...(options.short ? [] : [grow(...destination(s, size))]),
+    time,
+    ...(options.then ? [modify(stack({ axis: 'horizontal', justify: 'end', align: 'baseline', gap: 0, fill: true }, ...then(s, size)), frame({ width: 24 }))] : []),
+  )
+}
+
+const board = (options: { then?: boolean; short?: boolean } = {}) => fitList(a.field('later'), {
+  limit: 12,
+  row: item => column(0, row(item, options)),
+  remainderNoun: { one: 'service', other: 'services' },
+  empty: level(text('No other services', 'label', type(13)), 'tertiary'),
 })
 
-const a = arrivals.input('arrivals')
-const field = (name: string) => item(name)
-const ok = eq(field('status'), 'ok')
+/** "NEXT BUS", the caption over the hero (or at the end of the header line where height is short). */
+const nextLabel = level(text('Next bus', 'caption', { size: 11, transform: 'uppercase', tracking: 'wide', weight: 'medium' }), 'tertiary')
+const header = (end: 'code' | 'label' | 'none' = 'code'): V3Node => stack({ axis: 'horizontal', align: 'baseline', justify: 'between', gap: 6 },
+  level(text(a.field('stop.name'), 'label', { ...type(13, 'medium'), lines: 1, numerals: 'proportional' }), 'secondary'),
+  ...(end === 'code' ? [level(text(a.field('stop.code'), 'label', { ...type(13), numerals: 'tabular' }), 'tertiary')] : end === 'label' ? [nextLabel] : []))
 
-// Minutes as LTA asks: rounded down, and under a minute reads Arr. One-digit minutes are padded so a column lines up.
-const raw = (at: Expr) => format.minutes(at, { round: 'down' })
-const minutes = (at: Expr) => fallback(match(raw(at), { '0': 'Arr' }), format.minutes(at, { round: 'down', pad: 2 }))
-/** Shows "min" after a number, not after Arr. */
-const counting = (at: Expr) => ne(raw(at), '0')
 
-const loadName = match(field('load'), { seats: 'Seats available', standing: 'Standing available', full: 'Limited standing' })
-// Outside its hours a service shows a long dash; LTA's own wording is "Not In Operation".
-const statusName = match(field('status'), { noEstimate: 'No est. available', notInOperation: '—' })
-const statusShort = match(field('status'), { noEstimate: 'No est.', notInOperation: '—' })
+function hero(size: 'wide' | 'square', deck = false, labelled = true): V3Node {
+  const s = first
+  const block = (gap: number, ...children: V3Node[]) => stack({ axis: 'vertical', align: 'stretch', gap }, ...children)
+  if (size === 'square') {
+    return block(2,
+      stack({ axis: 'horizontal', align: 'baseline', justify: 'between', gap: 6, fill: true },
+        ...serviceNo(s, 24), ...minutes(s, 24, 'regular'), ...noTime(s, 20)),
+      stack({ axis: 'horizontal', align: 'center', gap: 6 }, grow(...destination(s, 13)), ...meter(s, 10)),
+    )
+  }
+  const quiet = (words: V3Ref | string) => level(text(words, 'label', { ...type(11), lines: 1, numerals: 'proportional' }), 'secondary')
+  // Load, deck and last bus right under the destination; a bigger number spans both lines, the minutes and the bus
+  // after stack on the right.
+  const details = stack({ axis: 'horizontal', align: 'center', justify: 'start', gap: 7 },
+    ...meter(s, 11),
+    ...(deck ? [when(quiet(s.deck), ok(s), { field: s.deck, present: true })] : []),
+    when(stack({ axis: 'horizontal', align: 'center', gap: 3 },
+      level(icon('bedtime', 'Last bus', 13), 'secondary'), quiet('Last bus')), ok(s), is(s.lastBus, true)),
+  )
+  const after = when(stack({ axis: 'horizontal', align: 'center', gap: 2 },
+    level(icon('arrow_forward', 'Then', 14), 'secondary'), ...then(s, 13, true)), ok(s), is(s.lastBus, false), { field: s.then, present: true })
+  return block(1,
+    ...(labelled ? [nextLabel] : []),
+    stack({ axis: 'horizontal', align: 'center', justify: 'between', gap: 10, fill: true },
+      ...serviceNo(s, 40),
+      grow(stack({ axis: 'vertical', align: 'start', justify: 'center', gap: 4 }, ...destination(s, 16), details)),
+      stack({ axis: 'vertical', align: 'end', justify: 'center', gap: 1 }, ...minutes(s, 32, 'regular'), ...noTime(s, 28), after)),
+  )
+}
 
-/** A small lit dot in LTA's load colours: green seats, amber standing, red limited standing. */
-const loadDot = (when: Expr = ok): V2WidgetNode[] => [
-  Shape('circle', 'success', { when: and(when, eq(field('load'), 'seats')) }),
-  Shape('circle', 'warning', { when: and(when, eq(field('load'), 'standing')) }),
-  Shape('circle', 'danger', { when: and(when, eq(field('load'), 'full')) }),
-]
+/** 2×1: the next two services as a tiny board, centred in the tile: number, load and minutes. A destination wouldn't fit. */
+const compact = stack({ axis: 'vertical', align: 'stretch', justify: 'center', gap: 4, fill: true },
+  // In a plain column, so the row keeps its own height and the pair can centre.
+  stack({ axis: 'vertical', align: 'stretch', gap: 0 }, row(first, { short: true })),
+  stack({ axis: 'vertical', align: 'stretch', gap: 0 },
+    fitList(a.field('later'), { limit: 1, remainder: false, row: item => column(0, row(item, { short: true })) })))
 
-/** The service number in the board's green, dimmed when no bus is coming. */
-const serviceNo = (role: 'title' | 'label' | 'display' = 'label', padded = false): V2WidgetNode[] => [
-  Text(field(padded ? 'noPadded' : 'no'), { role, weight: 'bold', tabular: true, lines: 1, color: palette('service'), when: ok }),
-  Text(field(padded ? 'noPadded' : 'no'), { role, weight: 'bold', tabular: true, lines: 1, color: 'tertiary', when: not(ok) }),
-]
-
-/** Where the bus goes: "Loop · Yishun Ave 6" for a loop service. */
-const destination = (role: 'label' | 'body' | 'caption' = 'label') => [
-  Text(join(' · ', match(field('loop'), { true: 'Loop' }), field('destination')), { role, lines: 1, grow: true, color: 'secondary', when: not(ok), case: 'original' }),
-  Text(join(' · ', match(field('loop'), { true: 'Loop' }), field('destination')), { role, lines: 1, grow: true, when: ok, case: 'original' }),
-]
-
-/** A row's next-bus minutes, faded when they come from the timetable, or why there are none. */
-const rowTime = (short = false): V2WidgetNode =>
-  HStack([
-    ...loadDot(),
-    Label(minutes(field('next')), { tabular: true, lines: 1, weight: 'medium', when: and(ok, field('nextLive')) }),
-    Label(minutes(field('next')), { tabular: true, lines: 1, weight: 'medium', color: 'tertiary', when: and(ok, not(field('nextLive'))) }),
-    Caption('min', { case: 'original', color: 'tertiary', when: and(ok, counting(field('next'))) }),
-    Caption(short ? statusShort : statusName, { case: 'original', color: 'tertiary', lines: 1, when: not(ok) }),
-  ], { gap: 1, align: 'center' })
-
-/** The bus after, in a narrow column at the right: faded, a figure dash (a digit's width) when none. */
-const noThen = '\u2007\u2012'
-const thenColumn: V2WidgetNode =
-  HStack([
-    Label(fallback(format.minutes(field('then'), { round: 'down', pad: 2 }), noThen), { tabular: true, lines: 1, color: 'tertiary', when: and(ok, not(field('thenLive'))) }),
-    Label(fallback(format.minutes(field('then'), { round: 'down', pad: 2 }), noThen), { tabular: true, lines: 1, color: 'secondary', when: and(ok, field('thenLive')) }),
-  ], { justify: 'end', when: ok })
-
-const row = (options: { then?: boolean; short?: boolean } = {}): V2WidgetNode =>
-  HStack([
-    ...serviceNo('label', true),
-    // At 2 wide a destination would only show its first letter, so the row keeps the number and time.
-    ...(options.short ? [Spacer()] : destination('label')),
-    rowTime(options.short),
-    ...(options.then ? [thenColumn] : []),
-  ], { gap: 3, align: 'center' })
-
-/** Every service but the hero, in arrival order. */
-const rows = (limit: number, options: { then?: boolean; short?: boolean; gap?: number } = {}) =>
-  Repeat('arrivals.services', limit, row(options), { where: gt(field('rank'), 0), gap: options.gap ?? 1.5 })
-
-const more = (key: 'after2' | 'after5' | 'after8') =>
-  HStack([Spacer(), Caption(join('', '+', a.bind(`more.${key}`), ' more'), { case: 'original', color: 'tertiary', when: gt(a.bind(`more.${key}`), 0) })])
-
-/** Stop name and code. The display's own clock tells the time, so the board doesn't repeat it. */
-const header = (code = true): V2WidgetNode =>
-  Caption(code ? join(' · ', a.bind('stop.name'), a.bind('stop.code')) : a.bind('stop.name'), { lines: 1, color: 'secondary' })
-
-/** The deck, load and the bus after, under the hero: "Double deck · Seats available ● Then 9 min". */
-const heroDetail = (deck: boolean): V2WidgetNode =>
-  HStack([
-    Caption(deck ? join(' · ', field('deck'), loadName) : loadName, { case: 'original', color: 'secondary', lines: 1, when: ok }),
-    ...loadDot(),
-    Caption('Last bus', { case: 'original', color: 'warning', when: and(ok, field('lastBus')) }),
-    Caption(join(' ', 'Then', format.minutes(field('then'), { round: 'down' }), 'min'), { case: 'original', color: 'secondary', lines: 1, when: and(ok, field('then'), not(field('lastBus'))) }),
-  ], { gap: 2, align: 'center' })
-
-/** The next bus, large: number, destination and minutes on one line, details under. */
-const hero = (size: 'wide' | 'square', deck = false): V2WidgetNode => Repeat('arrivals.services', 1, size === 'wide'
-  ? VStack([
-    HStack([
-      ...serviceNo('display'),
-      ...destination('body'),
-      Text(minutes(field('next')), { role: 'display', tabular: true, lines: 1, when: and(ok, field('nextLive')) }),
-      Text(minutes(field('next')), { role: 'display', tabular: true, lines: 1, color: 'tertiary', when: and(ok, not(field('nextLive'))) }),
-      Caption('min', { case: 'original', color: 'secondary', when: and(ok, counting(field('next'))) }),
-      Label(statusName, { color: 'tertiary', lines: 1, when: not(ok) }),
-    ], { gap: 3, align: 'end' }),
-    heroDetail(deck),
-  ], { gap: 1 })
-  : VStack([
-    HStack([
-      ...serviceNo('title'),
-      Spacer(),
-      Text(minutes(field('next')), { role: 'title', tabular: true, lines: 1, when: and(ok, field('nextLive')) }),
-      Text(minutes(field('next')), { role: 'title', tabular: true, lines: 1, color: 'tertiary', when: and(ok, not(field('nextLive'))) }),
-      Caption('min', { case: 'original', color: 'secondary', when: and(ok, counting(field('next'))) }),
-      Label(statusShort, { color: 'tertiary', when: not(ok) }),
-    ], { gap: 1, align: 'end' }),
-    HStack([...destination('caption'), ...loadDot()], { gap: 1, align: 'center' }),
-  ], { gap: 0.5 }))
-
-/** 2×1: the next two services as a tiny board: number, load and minutes. A destination wouldn't fit. */
-const compact: V2WidgetNode = VStack([
-  Repeat('arrivals.services', 2, HStack([
-    ...serviceNo('label', true),
-    Spacer(),
-    ...loadDot(),
-    Label(minutes(field('next')), { tabular: true, weight: 'medium', lines: 1, when: and(ok, field('nextLive')) }),
-    Label(minutes(field('next')), { tabular: true, weight: 'medium', lines: 1, color: 'tertiary', when: and(ok, not(field('nextLive'))) }),
-    Caption('min', { case: 'original', color: 'tertiary', when: and(ok, counting(field('next'))) }),
-    Caption(statusShort, { case: 'original', color: 'tertiary', lines: 1, when: not(ok) }),
-  ], { gap: 1.5, align: 'center' }), { gap: 1 }),
-], { justify: 'center', grow: true })
-
-const rule = Shape('rule', 'fillStrong')
-
-export const widget = defineWidget({
-  key: 'satorusaka.sgbus.arrivals',
-  release: '1.0.1',
-  title: 'Bus arrivals',
-  inputs: { arrivals },
-  palette: { service: { light: '#13703d', dark: '#57d38c' } },
-  layouts: {
-    '2x1': compact,
-    '2x2': VStack([header(false), hero('square'), rule, rows(2, { short: true })], { gap: 2 }),
-    '4x2': VStack([header(), hero('wide'), rule, rows(1, { then: true }), Spacer(), more('after2')], { gap: 1 }),
-    '4x4': VStack([header(), hero('wide'), rule, rows(7, { then: true, gap: 3 }), Spacer(), more('after8')], { gap: 2 }),
-    '6x3': VStack([header(), hero('wide', true), rule, rows(4, { then: true, gap: 2.5 }), Spacer(), more('after5')], { gap: 2 }),
-  },
-  preview: { inputs: { arrivals: sample() } },
+const base = widget('satorusaka.sgbus.arrivals', '2.0.0', 'Bus arrivals', [a], {
+  '2x1': { root: compact, padding: 'tight' },
+  '2x2': column(8, header('none'), hero('square'), rule(), board({ short: true })),
+  '4x2': column(6, header('label'), hero('wide', false, false), rule(), board({ then: true })),
+  '4x4': column(8, header(), hero('wide'), rule(), board({ then: true })),
+  '6x3': column(8, header(), hero('wide', true), rule(), board({ then: true })),
+}, {}, {
+  service: { light: '#13703d', dark: '#57d38c' },
+  seats: { light: '#1f9d55', dark: '#4cd97b' },
+  standing: { light: '#c98a00', dark: '#f5b83d' },
+  full: { light: '#d1372c', dark: '#ff6b5e' },
 })
 
-/** Sample data for `npm run preview`: an afternoon at a made-up stop. Not real LTA data. */
+export default preview(base, { reports: { arrivals: sample() } })
+
+/** Made-up sample data for the catalog, the preview and the loading skeleton: not real LTA data. */
 function sample() {
-  const at = (minutes: number) => new Date(Date.now() + minutes * 60_000 + 20_000).toISOString()
-  const s = (no: string, destination: string, next: number | null, then: number | null, more: Partial<Record<string, unknown>> = {}) =>
-    ({ no, destination, loop: false, status: next === null ? 'noEstimate' : 'ok', next: next === null ? null : at(next), nextLive: true,
-      load: next === null ? null : 'seats', deck: next === null ? null : 'Single deck', then: then === null ? null : at(then), thenLive: true, lastBus: false, ...more })
-  const services = [
+  const moment = Date.parse('2026-12-12T10:09:30Z')
+  const at = (minutes: number) => new Date(moment + minutes * 60_000 + 20_000).toISOString()
+  const s = (no: string, destination: string, next: number | null, then: number | null, more: Record<string, unknown> = {}) => ({
+    no, destination, loop: false, status: next === null ? 'noEstimate' : 'ok', next: next === null ? null : at(next), nextLive: true,
+    load: next === null ? null : 'seats', deck: next === null ? null : 'Single deck', then: then === null ? null : at(then),
+    thenLive: true, lastBus: false, ...more,
+  })
+  const [hero, ...later] = [
     s('858', 'Changi Airport', 0, 9, { deck: 'Double deck' }),
     s('969', 'Woodlands Int', 2, 14, { load: 'standing' }),
     s('811', 'Yishun Ave 6', 4, 12, { loop: true }),
@@ -219,14 +184,6 @@ function sample() {
     s('853', 'Bishan Int', 19, 31),
     s('860', 'Yishun Int', null, null),
     s('804', 'Yishun Ave 4', null, null, { loop: true, status: 'notInOperation' }),
-  ].map((service, rank) => ({ rank, noPadded: service.no.padEnd(3, '\u2007'), ...service }))
-  const left = (shown: number) => Math.max(0, services.length - 1 - shown)
-  return {
-    stop: { code: '59073', name: 'Opp Yishun Stn', road: 'Yishun Ave 2' },
-    services,
-    more: { after2: left(1), after5: left(4), after8: left(7) },
-    updatedAt: new Date().toISOString(),
-  }
+  ]
+  return { stop: { code: '59073', name: 'Opp Yishun Stn', road: 'Yishun Ave 2' }, first: hero, later, updatedAt: new Date(moment).toISOString() }
 }
-
-export default { arrivals, widget }
