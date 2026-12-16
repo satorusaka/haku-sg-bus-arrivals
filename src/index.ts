@@ -122,22 +122,22 @@ function hero(size: 'wide' | 'square', deck = false, labelled = true): V3Node {
     )
   }
   const quiet = (words: V3Ref | string) => level(text(words, 'label', { ...type(11), lines: 1, numerals: 'proportional' }), 'secondary')
-  // Load, deck and last bus on the left; the bus after on the right, under the big minutes it follows.
-  const detail = stack({ axis: 'horizontal', align: 'center', justify: 'between', gap: 7 },
-    stack({ axis: 'horizontal', align: 'center', justify: 'start', gap: 7, fill: true },
-      ...meter(s, 11),
-      ...(deck ? [when(quiet(s.deck), ok(s), { field: s.deck, present: true })] : []),
-      when(stack({ axis: 'horizontal', align: 'center', gap: 3 },
-        level(icon('bedtime', 'Last bus', 13), 'secondary'), quiet('Last bus')), ok(s), is(s.lastBus, true)),
-    ),
-    when(stack({ axis: 'horizontal', align: 'center', gap: 2 },
-      level(icon('arrow_forward', 'Then', 14), 'secondary'), ...then(s, 13, true)), ok(s), is(s.lastBus, false), { field: s.then, present: true }),
+  // Load, deck and last bus right under the destination; a bigger number spans both lines, the minutes and the bus
+  // after stack on the right.
+  const details = stack({ axis: 'horizontal', align: 'center', justify: 'start', gap: 7 },
+    ...meter(s, 11),
+    ...(deck ? [when(quiet(s.deck), ok(s), { field: s.deck, present: true })] : []),
+    when(stack({ axis: 'horizontal', align: 'center', gap: 3 },
+      level(icon('bedtime', 'Last bus', 13), 'secondary'), quiet('Last bus')), ok(s), is(s.lastBus, true)),
   )
+  const after = when(stack({ axis: 'horizontal', align: 'center', gap: 2 },
+    level(icon('arrow_forward', 'Then', 14), 'secondary'), ...then(s, 13, true)), ok(s), is(s.lastBus, false), { field: s.then, present: true })
   return block(1,
     ...(labelled ? [nextLabel] : []),
-    stack({ axis: 'horizontal', align: 'baseline', justify: 'between', gap: 10, fill: true },
-      ...serviceNo(s, 32), grow(...destination(s, 16)), ...minutes(s, 32, 'regular'), ...noTime(s, 28)),
-    detail,
+    stack({ axis: 'horizontal', align: 'center', justify: 'between', gap: 10, fill: true },
+      ...serviceNo(s, 40),
+      grow(stack({ axis: 'vertical', align: 'start', justify: 'center', gap: 4 }, ...destination(s, 16), details)),
+      stack({ axis: 'vertical', align: 'end', justify: 'center', gap: 1 }, ...minutes(s, 32, 'regular'), ...noTime(s, 28), after)),
   )
 }
 
