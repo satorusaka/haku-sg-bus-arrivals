@@ -127,12 +127,12 @@ export function row(s: Service, options: RowOptions = {}): V3Node {
 }
 
 /**
- * A list of services. Rows that don't fit loop upward like the marquee (Haku HAK-347); under reduced motion it fits
- * rows and says "N more services". `air` adds room above and below each row.
+ * A list of services: as many rows as fit, then "N more services". With `scroll`, rows that don't fit loop upward like
+ * the marquee instead (Haku HAK-347), except under reduced motion. `air` adds room above and below each row.
  */
-export const list = (source: V3Ref, options: RowOptions & { air?: number; empty?: string; pin?: boolean } = {}) => fitList(source, {
-  limit: 40,
-  overflow: 'scroll',
+export const list = (source: V3Ref, options: RowOptions & { air?: number; empty?: string; pin?: boolean; scroll?: boolean } = {}) => fitList(source, {
+  limit: options.scroll ? 36 : 14,
+  ...(options.scroll ? { overflow: 'scroll' as const } : {}),
   row: item => options.air ? modify(column(0, row(item, options)), padding({ horizontal: 0, vertical: options.air })) : column(0, row(item, options)),
   ...(options.pin ? { pin: (item: Service) => [favourite(item)] } : {}),
   remainderNoun: { one: 'service', other: 'services' },
@@ -169,8 +169,9 @@ export function sample() {
     s('804', 'Yishun Ave 4', null, null, { loop: true, status: 'notInOperation' }),
   ]
   const [first, ...later] = services
+  const byNumber = [...services].sort((a, b) => Number.parseInt(a.no) - Number.parseInt(b.no) || a.no.localeCompare(b.no))
   return {
-    stop: { code: '59073', name: 'Opp Yishun Stn', road: 'Yishun Ave 2' }, first, later, services,
+    stop: { code: '59073', name: 'Opp Yishun Stn', road: 'Yishun Ave 2' }, first, later, services, byNumber,
     updatedAt: new Date(moment).toISOString(),
   }
 }

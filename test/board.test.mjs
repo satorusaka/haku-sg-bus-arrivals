@@ -31,6 +31,7 @@ test('the board sorts by next bus and keeps services with no time at the bottom'
   assert.deepEqual(report.stop, { code: '83139', name: 'Blk 101', road: 'Upp Changi Rd' })
   // The lists with no hero read every service, first included.
   assert.deepEqual(report.services, [report.first, ...report.later])
+  assert.deepEqual(report.byNumber.map(s => s.no), ['2', '9', '15', '155', '854'])
 })
 
 test('each service carries what LTA says about its next bus and the one after', () => {
