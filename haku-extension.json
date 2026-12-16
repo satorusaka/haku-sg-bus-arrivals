@@ -10,21 +10,21 @@
   "widgets": [
     {
       "path": "release/satorusaka.sgbus.arrivals.widget.json",
-      "sha256": "e5293ce8a59233480c3661fd4b5501c3923ac59067a446fc3f459f9a91f73e5b"
+      "sha256": "04c07491af2589340c6b4c4c3ffd3360949a640664eb05b713a34efb17226b4f"
     },
     {
       "path": "release/satorusaka.sgbus.departures.widget.json",
-      "sha256": "92b12caba92c75c25fa1d19516ff8e627f1daaccfc282aa72e48217b556dec0d"
+      "sha256": "d2e0477ad83010ee10298075c3f6faa09882b17359d4f0cd2180af914e7f931f"
     },
     {
       "path": "release/satorusaka.sgbus.favourites.widget.json",
-      "sha256": "3a2e0c37672162bf8b313c2365791da4f73431e82216df2c33e843b4445aa145"
+      "sha256": "e1cfc3662eb8df945e7880c0976b418a554ba678982dda114f30e15d390d750e"
     }
   ],
   "capabilities": [
     {
       "path": "release/satorusaka.sgbus.arrivals.v1.capability.json",
-      "sha256": "13197a7167bf382b9be1924202883e1e31603dbf83c163a4d38f0da1b866f2f6"
+      "sha256": "4ade7703bfb0ea797f565e3e052b43d4119b53e12430afca7c0c14dd6dcc43dc"
     }
   ],
   "adapter": {
@@ -51,7 +51,7 @@
   "runtime": {
     "module": {
       "path": "release/runtime.js",
-      "sha256": "7130826ca3fd2e797e18b2fda09d60bab29cc0592639d0da7a8cafeb240233cb"
+      "sha256": "6bd22616d78fadfa2090ce2bd4daace0b0f2602333fcb3656d537b1c895007d3"
     },
     "refreshSeconds": 30,
     "network": [

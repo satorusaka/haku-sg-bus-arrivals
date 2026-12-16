@@ -141,13 +141,14 @@ var __module = (() => {
     }
     const order = { ok: 0, noEstimate: 1, notInOperation: 2 };
     board.sort((a, b) => order[a.status] - order[b.status] || (a.next && b.next ? Date.parse(a.next) - Date.parse(b.next) : 0) || byNumber(a.no, b.no));
-    const listed2 = board.slice(0, 40);
+    const listed2 = board.slice(0, 36);
     const [first = null, ...later] = listed2;
     return {
       stop: { code: stop.BusStopCode, name: tidy(stop.Description) || stop.BusStopCode, road: tidy(stop.RoadName) || null },
       first,
       later,
       services: listed2,
+      byNumber: [...listed2].sort((a, b) => byNumber(a.no, b.no)),
       updatedAt: now.toISOString()
     };
   }
