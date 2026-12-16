@@ -4,7 +4,7 @@ A Haku extension that shows a bus stop's next buses like a station departures bo
 
 ![Direction D, Platform focus, on widget SDK v3](mocks/widget-preview-v3.png)
 
-Sizes: 2×1, 2×2, 4×2, 4×4 and 6×3. Each board lists as many services as fit, then "N more services". Each row has the service, where it goes ("Loop · Yishun Ave 6" for a loop service), minutes to the next bus (rounded down; under a minute reads **Arr**) with a load dot in LTA's colours, and the bus after. Times from the timetable rather than GPS are faded. Services with no time stay at the bottom, dimmed: **No est. available** while the service runs, a long dash (—) outside its hours.
+Sizes: 2×1, 2×2, 4×2, 4×4 and 6×3. The next bus leads under a **Next bus** label. Each board lists as many services as fit, then "N more services". Each row has the service, where it goes (a loop arrow before a loop service's turning point), how crowded the bus is as three segments in LTA's colours (one green for seats, two amber for standing, three red for limited standing), minutes to the next bus (rounded down; under a minute reads **Arr**), and the bus after as a bare number. Times from the timetable rather than GPS are faded. Services with no time stay at the bottom, dimmed, with an icon: an hourglass while the service runs with no estimate, a no-entry sign outside its hours. The last bus of the night carries a moon icon.
 
 From 2.0.0 the widget is built with Haku's widget SDK v3 (format 3), so it needs a Haku server running widget format 3 (`HAKU_WIDGET_FORMAT=3`). A format 2 server stays on 1.1.0. The extension ships a runtime module, so Haku runs it in its own sandbox and you don't need to run anything else.
 
@@ -22,7 +22,7 @@ Every household uses its own LTA DataMall account key. Request one at [LTA DataM
 3. **Add the integration** in Studio › Integrations › Add integration › Singapore bus arrivals, and enter your LTA account key.
 4. **Add a Bus arrivals widget** to a display and pick a stop.
 
-The module lists the 20 stops nearest home and reads their arrivals every 30 seconds: 20 calls, about 58,000 a day, well under LTA's 10 million. Bus stops load when the connection starts and are kept for a day. Routes and services load in the background, eight pages every 30 seconds, so for the first few minutes a service LTA has no time for reads **No est. available** even outside its hours.
+The module lists the 20 stops nearest home and reads their arrivals every 30 seconds: 20 calls, about 58,000 a day, well under LTA's 10 million. Bus stops load when the connection starts and are kept for a day. Routes and services load in the background, eight pages every 30 seconds, so for the first few minutes a service LTA has no time for shows the no-estimate hourglass even outside its hours.
 
 ### Or run the adapter container
 
