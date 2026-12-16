@@ -1,6 +1,6 @@
-// Serves Haku's v3 widget preview for src/index.ts: every layout in dark, light and tinted at 100% and 75%, drawn from
+// Serves Haku's v3 widget preview for one widget (src/index.ts unless a source is given): every layout in dark, light and tinted at 100% and 75%, drawn from
 // the widget's own preview data.
-//   npm run preview  (then open http://127.0.0.1:5181)
+//   npm run preview [-- src/departures.ts]  (then open http://127.0.0.1:5181)
 import { spawn } from 'node:child_process'
 import { mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -14,5 +14,6 @@ await linkHaku()
 const { arrivals: { name, ...contract } } = await import(pathToFileURL(resolve(root, 'src/capability.ts')).href)
 const registry = join(await mkdtemp(join(tmpdir(), 'sgbus-preview-')), 'registry.json')
 await writeFile(registry, JSON.stringify({ [name]: contract }))
-spawn(process.execPath, [resolve(hakuDir, 'packages/sdk/src/v3/cli.ts'), 'preview', resolve(root, 'src/index.ts'), '--registry', registry, ...process.argv.slice(2)],
+const [source, ...flags] = process.argv[2]?.endsWith('.ts') ? process.argv.slice(2) : ['src/index.ts', ...process.argv.slice(2)]
+spawn(process.execPath, [resolve(hakuDir, 'packages/sdk/src/v3/cli.ts'), 'preview', resolve(root, source), '--registry', registry, ...flags],
   { stdio: 'inherit', cwd: root })

@@ -3,20 +3,28 @@
   "id": "satorusaka.sgbus",
   "title": "Singapore bus arrivals",
   "repository": "satorusaka/haku-sg-bus-arrivals",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "compatibility": {
     "serverMajor": 1
   },
   "widgets": [
     {
       "path": "release/satorusaka.sgbus.arrivals.widget.json",
-      "sha256": "f7df2021fdff5e4eef2ba747a028f43efc7ed29d73d0d82a790fd42bcb5a81bc"
+      "sha256": "e5293ce8a59233480c3661fd4b5501c3923ac59067a446fc3f459f9a91f73e5b"
+    },
+    {
+      "path": "release/satorusaka.sgbus.departures.widget.json",
+      "sha256": "92b12caba92c75c25fa1d19516ff8e627f1daaccfc282aa72e48217b556dec0d"
+    },
+    {
+      "path": "release/satorusaka.sgbus.favourites.widget.json",
+      "sha256": "3a2e0c37672162bf8b313c2365791da4f73431e82216df2c33e843b4445aa145"
     }
   ],
   "capabilities": [
     {
       "path": "release/satorusaka.sgbus.arrivals.v1.capability.json",
-      "sha256": "9c79c168326ff5a47d85dce9398e960dd087483b0f2c30820f6af1055e30611d"
+      "sha256": "13197a7167bf382b9be1924202883e1e31603dbf83c163a4d38f0da1b866f2f6"
     }
   ],
   "adapter": {
@@ -29,13 +37,21 @@
         "secret": true,
         "required": true,
         "maxLength": 64
+      },
+      {
+        "key": "extraStops",
+        "label": "Extra bus stops",
+        "type": "text",
+        "help": "Codes of other stops to list, such as 59073, 83139. Each stop’s code is on its pole.",
+        "required": false,
+        "maxLength": 80
       }
     ]
   },
   "runtime": {
     "module": {
       "path": "release/runtime.js",
-      "sha256": "7e11213a433d5b7667fd4c84fee157f2519c1827dbd7301a5586ce20a00a250b"
+      "sha256": "7130826ca3fd2e797e18b2fda09d60bab29cc0592639d0da7a8cafeb240233cb"
     },
     "refreshSeconds": 30,
     "network": [

@@ -4,7 +4,15 @@ A Haku extension that shows a bus stop's next buses like a station departures bo
 
 ![Direction D, Platform focus, on widget SDK v3](mocks/widget-preview-v3.png)
 
-Sizes: 2×1, 2×2, 4×2, 4×4 and 6×3. The next bus leads under a **Next bus** label. Each board lists as many services as fit, then "N more services". Each row has the service, where it goes (a loop arrow before a loop service's turning point; a name too long for its space loops like iOS's marquee), how crowded the bus is as three segments in LTA's colours (one green for seats, two amber for standing, three red for limited standing), minutes to the next bus (rounded down; under a minute reads **Arr**), and the bus after as a bare number (with "min" under the hero). Times from the timetable rather than GPS are faded. Services with no time stay at the bottom, dimmed, with an icon: an hourglass while the service runs with no estimate, a no-entry sign outside its hours. The last bus of the night carries a moon icon.
+Three widgets, all for one stop:
+
+- **Bus arrivals**, the board (4×2, 4×4, 6×3): the next bus large, the rest listed under it.
+- **Bus departures** (2×2, 4×2, 4×4, 6×3): no hero, every service one per line from the soonest down, favourites pinned to the top.
+- **Favourite buses** (2×1, 2×2, 4×2): only the services you star, each as a small next bus.
+
+Each widget has a **Favourite services** setting per tile: type service numbers such as `858, 85`. Favourites carry a gold star everywhere.
+
+On the board, the next bus leads under a **Next bus** label. Each board lists as many services as fit, then "N more services". Each row has the service, where it goes (a loop arrow before a loop service's turning point; a name too long for its space loops like iOS's marquee), how crowded the bus is as three segments in LTA's colours (one green for seats, two amber for standing, three red for limited standing), minutes to the next bus (rounded down; under a minute reads **Arr**), and the bus after as a bare number (with "min" under the hero). Times from the timetable rather than GPS are faded. Services with no time stay at the bottom, dimmed, with an icon: an hourglass while the service runs with no estimate, a no-entry sign outside its hours. The last bus of the night carries a moon icon.
 
 From 2.0.0 the widget is built with Haku's widget SDK v3 (format 3), so it needs a Haku server running widget format 3 (`HAKU_WIDGET_FORMAT=3`). A format 2 server stays on 1.1.0. The extension ships a runtime module, so Haku runs it in its own sandbox and you don't need to run anything else.
 
@@ -15,18 +23,18 @@ Every household uses its own LTA DataMall account key. Request one at [LTA DataM
 ## Set it up
 
 1. **Set the household location** in Studio › Settings, if you haven't.
-2. **Install the extension** in Studio from `satorusaka/haku-sg-bus-arrivals`, version `2.1.0`. Studio shows what its code may do and asks you to **Install and allow**:
+2. **Install the extension** in Studio from `satorusaka/haku-sg-bus-arrivals`, version `2.2.0`. Studio shows what its code may do and asks you to **Install and allow**:
    - connects only to `datamall2.mytransport.sg`, which is also the only place your key goes;
    - uses your precise household location to list the nearest stops (you can switch it to approximate on the connection's page, which lists stops near a point up to about 1 km away);
    - keeps up to 2 MB: the stop list and the timetable for the listed stops.
-3. **Add the integration** in Studio › Integrations › Add integration › Singapore bus arrivals, and enter your LTA account key.
-4. **Add a Bus arrivals widget** to a display and pick a stop.
+3. **Add the integration** in Studio › Integrations › Add integration › Singapore bus arrivals, and enter your LTA account key. To list a stop that isn't among the 20 nearest home, type its five-digit code (it's on the stop's pole) in **Extra bus stops**, such as `59073, 83139`; up to 10, listed first.
+4. **Add a Bus arrivals, Bus departures or Favourite buses widget** to a display and pick a stop.
 
 The module lists the 20 stops nearest home and reads their arrivals every 30 seconds: 20 calls, about 58,000 a day, well under LTA's 10 million. Bus stops load when the connection starts and are kept for a day. Routes and services load in the background, eight pages every 30 seconds, so for the first few minutes a service LTA has no time for shows the no-estimate hourglass even outside its hours.
 
 ### Or run the adapter container
 
-The adapter container still reports the same capability if you'd rather run it next to Haku. With Haku's Compose setup, see [compose.sgbus.yaml](compose.sgbus.yaml): clone this repository beside Haku's checkout, make a token, add the file to `COMPOSE_FILE`, set `HAKU_V1_PRIVATE_ADAPTER_HOSTS=sgbus`, and `docker compose up -d --build`. Then in Studio › Integrations add an external adapter at `ws://sgbus:8080/adapter` with the token, link it to Singapore bus arrivals, and enter your LTA account key.
+The adapter container still reports the same capability if you'd rather run it next to Haku. With Haku's Compose setup, see [compose.sgbus.yaml](compose.sgbus.yaml): clone this repository beside Haku's checkout, make a token, add the file to `COMPOSE_FILE`, set `HAKU_V1_PRIVATE_ADAPTER_HOSTS=sgbus`, and `docker compose up -d --build`. Then in Studio › Integrations add an external adapter at `ws://sgbus:8080/adapter` with the token, link it to Singapore bus arrivals, and enter your LTA account key. The container lists only the nearest stops: Extra bus stops needs the runtime module.
 
 | Variable | Default | What |
 | --- | --- | --- |
@@ -44,14 +52,14 @@ Haku doesn't publish its SDK to npm, so this repository uses a Haku checkout (`H
 | Command | What |
 | --- | --- |
 | `npm install` | Installs `ws` and `esbuild` |
-| `npm run preview` | The v3 SDK's widget preview with the widget's own sample data, at http://127.0.0.1:5181 |
+| `npm run preview [-- src/departures.ts]` | The v3 SDK's widget preview with the widget's own sample data, at http://127.0.0.1:5181 |
 | `npm run build` | Rebuilds `release/` and `haku-extension.json` from `src/`, with Haku's v3 CLI, and `runtime/module.mjs` |
 | `npm test` | Checks the release matches the source and Haku accepts it, the board logic, the adapter protocol, and the runtime module in Haku's own sandbox, against made-up, key-free LTA data at full size |
 
 | Path | What |
 | --- | --- |
-| `src/capability.ts` | The capability `satorusaka.sgbus.arrivals.v1`: the stop, the soonest service (`first`) and the rest (`later`) |
-| `src/index.ts` | The v3 widget's layouts and its preview data |
+| `src/capability.ts` | The capability `satorusaka.sgbus.arrivals.v1`: the stop, the soonest service (`first`), the rest (`later`) and all of them (`services`) |
+| `src/index.ts`, `src/departures.ts`, `src/favourites.ts` | The three v3 widgets' layouts; `src/parts.ts` holds what they share and the preview data |
 | `runtime/module.mjs` | The runtime module Haku runs in its sandbox; bundled into `release/runtime.js` |
 | `release/`, `haku-extension.json` | What Haku installs. Generated: run `npm run build` |
 | `adapter/` | The adapter: `server.mjs` (protocol), `board.mjs` (LTA data to reports), `lta.mjs` (DataMall client), `Dockerfile` |

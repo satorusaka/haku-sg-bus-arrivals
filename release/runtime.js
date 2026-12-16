@@ -22,6 +22,7 @@ var __module = (() => {
   __export(module_exports, {
     capability: () => capability,
     catalog: () => catalog,
+    extraCodes: () => extraCodes,
     refresh: () => refresh
   });
 
@@ -140,11 +141,13 @@ var __module = (() => {
     }
     const order = { ok: 0, noEstimate: 1, notInOperation: 2 };
     board.sort((a, b) => order[a.status] - order[b.status] || (a.next && b.next ? Date.parse(a.next) - Date.parse(b.next) : 0) || byNumber(a.no, b.no));
-    const [first = null, ...later] = board.slice(0, 60);
+    const listed2 = board.slice(0, 40);
+    const [first = null, ...later] = listed2;
     return {
       stop: { code: stop.BusStopCode, name: tidy(stop.Description) || stop.BusStopCode, road: tidy(stop.RoadName) || null },
       first,
       later,
+      services: listed2,
       updatedAt: now.toISOString()
     };
   }
@@ -230,6 +233,7 @@ var __module = (() => {
     return Math.hypot(dx, dy) > movedMetres;
   }
   var listed = null;
+  var extras = [];
   var names = /* @__PURE__ */ new Map();
   var timetable = null;
   var routes = [];
@@ -241,34 +245,56 @@ var __module = (() => {
     routes = value?.routes ?? [];
     services = new Map((value?.services ?? []).map((row) => [`${row.ServiceNo}:${row.Direction}`, row]));
   }
+  var maxExtras = 10;
+  function extraCodes(setting) {
+    const codes = typeof setting === "string" ? setting.match(/\b\d{5}\b/g) ?? [] : [];
+    return [...new Set(codes)].slice(0, maxExtras);
+  }
+  var stopFrom = (code, [Description, RoadName, Latitude, Longitude]) => ({ BusStopCode: code, Description, RoadName, Latitude, Longitude });
+  var reported = () => [...extras, ...(listed?.stops ?? []).filter(({ stop }) => !extras.some((extra) => extra.stop.BusStopCode === stop.BusStopCode))];
   async function catalog(ctx) {
     const home = ctx.household;
     if (!home) throw new Error("Set the household location in Haku first: the stops listed are the ones nearest it.");
     const now = ctx.now();
     const saved = await ctx.store.get("stops");
-    if (saved && now - saved.at < day && !far(saved.place, home)) listed = saved;
+    if (saved?.all && now - saved.at < day && !far(saved.place, home)) listed = saved;
     else {
       try {
         const all = await allStops(ctx);
         if (!all.length) throw new LtaError("LTA DataMall returned no bus stops", 200);
         const nearest = nearestStops(all, home, nearby).map(({ stop, metres }) => ({ stop, metres: Math.round(metres) }));
-        listed = { at: now, place: { latitude: home.latitude, longitude: home.longitude }, stops: nearest, names: Object.fromEntries(all.map((stop) => [stop.BusStopCode, stop.Description])) };
+        listed = {
+          at: now,
+          place: { latitude: home.latitude, longitude: home.longitude },
+          stops: nearest,
+          all: Object.fromEntries(all.map((stop) => [stop.BusStopCode, [stop.Description, stop.RoadName, stop.Latitude, stop.Longitude]]))
+        };
         await ctx.store.set("stops", listed);
       } catch (error) {
         if (error?.rejectedKey) throw new Error("LTA DataMall turned the account key down.");
-        if (!saved || far(saved.place, home)) throw error;
+        if (!saved?.all || far(saved.place, home)) throw error;
         ctx.log("warn", `Bus stops: ${error.message}; using the list from ${new Date(saved.at).toISOString()}`);
         listed = saved;
       }
     }
-    names = new Map(Object.entries(listed.names));
+    names = new Map(Object.entries(listed.all).map(([code, [description]]) => [code, description]));
+    extras = [];
+    for (const code of extraCodes(ctx.settings?.extraStops)) {
+      const row = listed.all[code];
+      if (!row) {
+        ctx.log("warn", `Extra bus stops: LTA has no stop ${code}`);
+        continue;
+      }
+      const stop = stopFrom(code, row);
+      extras.push({ stop, metres: Math.round(distance(home, { latitude: stop.Latitude, longitude: stop.Longitude })) });
+    }
     useTimetable(await ctx.store.get("timetable"));
     loading = await ctx.store.get("loading") ?? null;
-    return listed.stops.map(({ stop, metres }, order) => ({ key: stop.BusStopCode, label: stopLabel(stop, metres), capabilities: [capability], order }));
+    return reported().map(({ stop, metres }, order) => ({ key: stop.BusStopCode, label: stopLabel(stop, metres), capabilities: [capability], order }));
   }
   async function refresh(ctx, keys) {
     const now = new Date(ctx.now());
-    const byCode = new Map((listed?.stops ?? []).map(({ stop }) => [stop.BusStopCode, stop]));
+    const byCode = new Map(reported().map(({ stop }) => [stop.BusStopCode, stop]));
     const reports = await pool(keys, async (key) => {
       const stop = byCode.get(key);
       if (!stop) return { key, capability, value: null };
@@ -288,18 +314,20 @@ var __module = (() => {
   }
   async function loadTimetable(ctx) {
     const now = ctx.now();
+    const wanted = new Set(reported().map(({ stop }) => stop.BusStopCode));
+    const covered = (codes) => [...wanted].every((code) => codes?.includes(code));
+    if (loading && !covered(loading.codes)) loading = null;
     if (!loading) {
-      if (timetable && now - timetable.at < day) return;
-      loading = { at: now, dataset: "services", page: 0, routes: [], services: [] };
+      if (timetable && now - timetable.at < day && covered(timetable.codes)) return;
+      loading = { at: now, codes: [...wanted], dataset: "services", page: 0, routes: [], services: [] };
     }
-    const wanted = new Set((listed?.stops ?? []).map(({ stop }) => stop.BusStopCode));
     const pages = Array.from({ length: pagesPerRefresh }, (_, offset) => loading.page + offset);
     const dataset = loading.dataset === "services" ? "BusServices" : "BusRoutes";
     const fetched = await pool(pages, (page) => get(ctx, `${dataset}?$skip=${page * pageSize}`).then(rows));
     let done = false;
     for (const list of fetched) {
       if (loading.dataset === "services") loading.services.push(...list.map(compactService));
-      else for (const row of list) if (wanted.has(row.BusStopCode)) loading.routes.push(compactRoute(row));
+      else for (const row of list) if (loading.codes.includes(row.BusStopCode)) loading.routes.push(compactRoute(row));
       if (list.length < pageSize) {
         done = true;
         break;
@@ -308,7 +336,7 @@ var __module = (() => {
     loading.page += pagesPerRefresh;
     if (done && loading.dataset === "services") loading = { ...loading, dataset: "routes", page: 0 };
     else if (done || loading.page >= 200) {
-      const next = { at: loading.at, routes: loading.routes, services: loading.services };
+      const next = { at: loading.at, codes: loading.codes, routes: loading.routes, services: loading.services };
       await ctx.store.set("timetable", next);
       await ctx.store.delete("loading");
       useTimetable(next);

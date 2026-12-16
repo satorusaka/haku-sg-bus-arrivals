@@ -1,0 +1,15 @@
+// Bus departures (2.2.0): the board without its hero, every service from the soonest down, one per line. Favourite
+// services carry a gold star and are pinned to the top in their time order.
+import { preview, widget } from '@haku/sdk/v3'
+import { a, column, header, list, palette, sample, sampleSettings, settings } from './parts.ts'
+
+const services = a.field('services')
+
+const base = widget('satorusaka.sgbus.departures', '2.2.0', 'Bus departures', [a], {
+  '2x2': column(6, header('none'), list(services, { short: true, pin: true })),
+  '4x2': column(6, header(), list(services, { then: true, pin: true })),
+  '4x4': column(8, header(), list(services, { then: true, pin: true, size: 14, air: 3 })),
+  '6x3': column(8, header(), list(services, { then: true, pin: true })),
+}, settings, palette)
+
+export default preview(base, { reports: { arrivals: sample() }, settings: sampleSettings })
