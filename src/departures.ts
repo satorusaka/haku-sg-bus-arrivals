@@ -6,7 +6,7 @@ import { a, column, header, list, palette, sample, sampleSettings, settings } fr
 // In service-number order, so the looping list rarely reorders as times change; favourites still pinned on top.
 const services = a.field('byNumber')
 
-const base = widget('satorusaka.sgbus.departures', '2.2.1', 'Bus departures', [a], {
+const base = widget('satorusaka.sgbus.departures', '2.2.2', 'Bus departures', [a], {
   '2x2': column(6, header('none'), list(services, { short: true, pin: true, scroll: true })),
   '4x2': column(6, header(), list(services, { then: true, pin: true, scroll: true })),
   '4x4': column(8, header(), list(services, { then: true, pin: true, scroll: true, size: 14, air: 3 })),

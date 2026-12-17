@@ -48,9 +48,9 @@ export function meter(s: Service, height: number): V3Node[] {
 }
 
 /** Minutes to the next bus, rounded down, Arr under a minute, with a small "min". Faded from the timetable. */
-export function minutes(s: Service, size: number, weight: 'regular' | 'medium' = 'medium'): V3Node[] {
+export function minutes(s: Service, size: number, weight: 'regular' | 'medium' = 'medium', unit = 'min'): V3Node[] {
   const shown = (ink: 'primary' | 'tertiary') => value(s.next, {
-    format: 'minutes', words: { zero: 'Arr' }, unit: 'min', unitStyle: 'compact', fallback: '—', level: ink,
+    format: 'minutes', words: { zero: 'Arr' }, unit, unitStyle: 'compact', fallback: '—', level: ink,
     typography: type(size, weight), unitTypography: { size: Math.max(10, Math.round(size * 0.55)), weight: 'regular' },
   })
   return [when(shown('primary'), ok(s), is(s.nextLive, true)), when(shown('tertiary'), ok(s), is(s.nextLive, false))]
