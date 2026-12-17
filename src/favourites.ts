@@ -14,7 +14,7 @@ const noFavourites = (words: string, size = 13) => level(text(words, 'label', { 
 function mini(s: Service, wide: boolean, size = 24): V3Node {
   if (!wide) {
     return stack({ axis: 'vertical', align: 'stretch', gap: 2 },
-      stack({ axis: 'horizontal', align: 'baseline', justify: 'between', gap: 8, fill: true }, ...serviceNo(s, size), ...minutes(s, size, 'regular'), ...noTime(s, size - 4)),
+      stack({ axis: 'horizontal', align: 'baseline', justify: 'between', gap: 8, fill: true }, ...serviceNo(s, size), ...minutes(s, size, 'regular', 'm'), ...noTime(s, size - 4)),
       stack({ axis: 'horizontal', align: 'center', justify: 'between', gap: 6, fill: true }, grow(...destination(s, 11)), ...meter(s, 8)))
   }
   return stack({ axis: 'horizontal', align: 'center', justify: 'between', gap: 10, fill: true },
@@ -23,8 +23,8 @@ function mini(s: Service, wide: boolean, size = 24): V3Node {
     // under the minutes. Crowding and the bus after only: the deck didn't fit beside them.
     grow(stack({ axis: 'vertical', align: 'stretch', gap: 2, fill: true }, ...destination(s, 14),
       stack({ axis: 'horizontal', align: 'center', justify: 'start', gap: 7 }, ...meter(s, 10), after(s, 11, 12)))),
-    // Minutes right-aligned in a fixed column, so "Arr" and "14 min" end at the same edge on every row.
-    modify(stack({ axis: 'horizontal', justify: 'end', align: 'center', gap: 0, fill: true }, ...minutes(s, 28, 'regular'), ...noTime(s, 24)), frame({ width: 70 })),
+    // Minutes right-aligned in a fixed column, so "Arr" and "14 m" end at the same edge on every row.
+    modify(stack({ axis: 'horizontal', justify: 'end', align: 'center', gap: 0, fill: true }, ...minutes(s, 28, 'regular', 'm'), ...noTime(s, 24)), frame({ width: 58 })),
   )
 }
 
