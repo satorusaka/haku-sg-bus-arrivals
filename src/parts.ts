@@ -102,7 +102,7 @@ export function destination(s: Service, size: number): V3Node[] {
     const node = marquee(text(s.destination, 'body', { ...type(size), lines: 1, numerals: 'proportional' }))
     return dim ? level(node, 'tertiary') : node
   }
-  const loop = (dim: boolean) => stack({ axis: 'horizontal', align: 'center', gap: 4 },
+  const loop = (dim: boolean) => stack({ axis: 'horizontal', align: 'center', justify: 'start', gap: 4, fill: true },
     level(icon('repeat', 'Loop', Math.round(size * 1.05)), dim ? 'tertiary' : 'secondary'), words(dim))
   return [
     when(words(false), ok(s), is(s.loop, false)), when(loop(false), ok(s), is(s.loop, true)),

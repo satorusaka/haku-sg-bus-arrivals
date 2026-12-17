@@ -12,7 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { hakuDir, linkHaku } from './scripts/link-haku.mjs'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
-export const version = '2.2.0'
+export const version = '2.2.1'
 /** Each widget's source and key. */
 export const widgets = [
   ['src/index.ts', 'satorusaka.sgbus.arrivals'],
