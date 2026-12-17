@@ -19,11 +19,12 @@ function mini(s: Service, wide: boolean, size = 24): V3Node {
   }
   return stack({ axis: 'horizontal', align: 'center', justify: 'between', gap: 10, fill: true },
     modify(stack({ axis: 'horizontal', gap: 0 }, ...serviceNo(s, 28)), frame({ width: 62 })),
-    grow(stack({ axis: 'vertical', align: 'start', gap: 2 }, ...destination(s, 14),
-      stack({ axis: 'horizontal', align: 'center', gap: 7 }, ...meter(s, 10),
-        when(level(text(s.deck, 'label', { ...type(11), lines: 1 }), 'secondary'), ok(s), { field: s.deck, present: true }),
-        after(s, 11, 12)))),
-    ...minutes(s, 28, 'regular'), ...noTime(s, 24),
+    // Stretched into the space the number and minutes leave, so a long destination ends there instead of running
+    // under the minutes. Crowding and the bus after only: the deck didn't fit beside them.
+    grow(stack({ axis: 'vertical', align: 'stretch', gap: 2, fill: true }, ...destination(s, 14),
+      stack({ axis: 'horizontal', align: 'center', justify: 'start', gap: 7 }, ...meter(s, 10), after(s, 11, 12)))),
+    // Minutes right-aligned in a fixed column, so "Arr" and "14 min" end at the same edge on every row.
+    modify(stack({ axis: 'horizontal', justify: 'end', align: 'center', gap: 0, fill: true }, ...minutes(s, 28, 'regular'), ...noTime(s, 24)), frame({ width: 70 })),
   )
 }
 
@@ -42,7 +43,7 @@ const single = stack({ axis: 'vertical', align: 'stretch', justify: 'center', ga
     empty: noFavourites('No favourites set', 11),
   })))
 
-const base = widget('satorusaka.sgbus.favourites', '2.2.1', 'Favourite buses', [a], {
+const base = widget('satorusaka.sgbus.favourites', '2.2.2', 'Favourite buses', [a], {
   '2x1': { root: single, padding: 'tight' },
   '2x2': column(6, header('none'), favourites(false, 20)),
   '4x2': column(8, header(), favourites(true)),
