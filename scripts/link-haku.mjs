@@ -8,7 +8,7 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 export const hakuDir = resolve(root, process.env.HAKU_DIR ?? '../Haku')
 
 export async function linkHaku() {
-  await stat(resolve(hakuDir, 'packages/sdk/src/cli.ts')).catch(() => {
+  await stat(resolve(hakuDir, 'packages/sdk/src/v3/cli.ts')).catch(() => {
     throw new Error(`No Haku checkout at ${hakuDir}. Clone https://github.com/satorusaka/Haku there, run npm ci in it, or set HAKU_DIR.`)
   })
   await mkdir(resolve(root, 'node_modules/@haku'), { recursive: true })

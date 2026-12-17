@@ -22,7 +22,7 @@ var __module = (() => {
   __export(module_exports, {
     capability: () => capability,
     catalog: () => catalog,
-    extraCodes: () => extraCodes,
+    options: () => options,
     refresh: () => refresh
   });
 
@@ -36,13 +36,12 @@ var __module = (() => {
     const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.latitude * rad) * Math.cos(b.latitude * rad) * Math.sin(dLon / 2) ** 2;
     return 2 * 63710088e-1 * Math.asin(Math.min(1, Math.sqrt(h)));
   }
-  function nearestStops(stops, place, count) {
-    return stops.filter((stop) => Number.isFinite(stop.Latitude) && Number.isFinite(stop.Longitude) && (stop.Latitude !== 0 || stop.Longitude !== 0)).map((stop) => ({ stop, metres: distance(place, { latitude: stop.Latitude, longitude: stop.Longitude }) })).sort((a, b) => a.metres - b.metres || a.stop.BusStopCode.localeCompare(b.stop.BusStopCode)).slice(0, count);
-  }
   var tidy = (text, max = 64) => String(text ?? "").replace(/[\p{Cc}\p{Cs}]/gu, "").replace(/\s+/g, " ").trim().slice(0, max);
   function stopLabel(stop, metres) {
-    const away = metres < 950 ? `${Math.max(10, Math.round(metres / 10) * 10)} m` : `${(metres / 1e3).toFixed(1)} km`;
-    return tidy(`${tidy(stop.Description) || "Bus stop"} \xB7 ${stop.BusStopCode} \xB7 ${away}`, 120);
+    const name = `${tidy(stop.Description) || "Bus stop"} \xB7 ${stop.BusStopCode}`;
+    if (metres === null || metres === void 0) return tidy(name, 120);
+    const away2 = metres < 950 ? `${Math.max(10, Math.round(metres / 10) * 10)} m` : `${(metres / 1e3).toFixed(1)} km`;
+    return tidy(`${name} \xB7 ${away2}`, 120);
   }
   function clock(now) {
     const local = new Date(now.getTime() + sgt);
@@ -76,8 +75,8 @@ var __module = (() => {
   function byNumber(a, b) {
     const parts = (text) => text.match(/\d+|\D+/g) ?? [];
     const [x, y] = [parts(a), parts(b)];
-    for (let index = 0; index < Math.min(x.length, y.length); index++) {
-      const [p, q] = [x[index], y[index]];
+    for (let index2 = 0; index2 < Math.min(x.length, y.length); index2++) {
+      const [p, q] = [x[index2], y[index2]];
       if (p === q) continue;
       const [pn, qn] = [/^\d/.test(p), /^\d/.test(q)];
       if (pn && qn) return Number(p) - Number(q) || p.length - q.length;
@@ -141,14 +140,16 @@ var __module = (() => {
     }
     const order = { ok: 0, noEstimate: 1, notInOperation: 2 };
     board.sort((a, b) => order[a.status] - order[b.status] || (a.next && b.next ? Date.parse(a.next) - Date.parse(b.next) : 0) || byNumber(a.no, b.no));
-    const listed2 = board.slice(0, 36);
-    const [first = null, ...later] = listed2;
+    const listed = board.slice(0, 36);
+    const [first = null, ...later] = listed;
     return {
       stop: { code: stop.BusStopCode, name: tidy(stop.Description) || stop.BusStopCode, road: tidy(stop.RoadName) || null },
       first,
       later,
-      services: listed2,
-      byNumber: [...listed2].sort((a, b) => byNumber(a.no, b.no)),
+      services: listed,
+      byNumber: [...listed].sort((a, b) => byNumber(a.no, b.no)),
+      // Every service number, in number order, for the widgets' Favourites setting to pick from.
+      serviceNumbers: [...new Set([...listed].sort((a, b) => byNumber(a.no, b.no)).map((service) => service.no))],
       updatedAt: now.toISOString()
     };
   }
@@ -164,10 +165,9 @@ var __module = (() => {
   var base = "https://datamall2.mytransport.sg/ltaodataservice";
   var day = 24 * 60 * 60 * 1e3;
   var pageSize = 500;
-  var nearby = 20;
+  var maxOptions = 50;
   var parallel = 4;
   var pagesPerRefresh = 8;
-  var movedMetres = 100;
   var LtaError = class extends Error {
     constructor(message, status) {
       super(message);
@@ -192,8 +192,8 @@ var __module = (() => {
     let next = 0;
     await Promise.all(Array.from({ length: Math.min(parallel, items.length) }, async () => {
       while (next < items.length) {
-        const index = next++;
-        out[index] = await task(items[index], index);
+        const index2 = next++;
+        out[index2] = await task(items[index2], index2);
       }
     }));
     return out;
@@ -201,7 +201,7 @@ var __module = (() => {
   async function allStops(ctx) {
     const out = [];
     for (let page = 0; page < 40; page += parallel) {
-      const pages = await pool(Array.from({ length: parallel }, (_, offset) => page + offset), (index) => get(ctx, `BusStops?$skip=${index * pageSize}`).then(rows));
+      const pages = await pool(Array.from({ length: parallel }, (_, offset) => page + offset), (index2) => get(ctx, `BusStops?$skip=${index2 * pageSize}`).then(rows));
       for (const list of pages) for (const stop of list) {
         out.push({ BusStopCode: stop.BusStopCode, RoadName: stop.RoadName, Description: stop.Description, Latitude: stop.Latitude, Longitude: stop.Longitude });
       }
@@ -227,14 +227,8 @@ var __module = (() => {
     DestinationCode: row.DestinationCode,
     LoopDesc: row.LoopDesc
   });
-  function far(a, b) {
-    const rad = Math.PI / 180;
-    const dy = (a.latitude - b.latitude) * 111320;
-    const dx = (a.longitude - b.longitude) * 111320 * Math.cos(a.latitude * rad);
-    return Math.hypot(dx, dy) > movedMetres;
-  }
-  var listed = null;
-  var extras = [];
+  var index = null;
+  var chosen = [];
   var names = /* @__PURE__ */ new Map();
   var timetable = null;
   var routes = [];
@@ -246,52 +240,76 @@ var __module = (() => {
     routes = value?.routes ?? [];
     services = new Map((value?.services ?? []).map((row) => [`${row.ServiceNo}:${row.Direction}`, row]));
   }
-  var maxExtras = 10;
-  function extraCodes(setting) {
-    const codes = typeof setting === "string" ? setting.match(/\b\d{5}\b/g) ?? [] : [];
-    return [...new Set(codes)].slice(0, maxExtras);
-  }
   var stopFrom = (code, [Description, RoadName, Latitude, Longitude]) => ({ BusStopCode: code, Description, RoadName, Latitude, Longitude });
-  var reported = () => [...extras, ...(listed?.stops ?? []).filter(({ stop }) => !extras.some((extra) => extra.stop.BusStopCode === stop.BusStopCode))];
-  async function catalog(ctx) {
-    const home = ctx.household;
-    if (!home) throw new Error("Set the household location in Haku first: the stops listed are the ones nearest it.");
+  var reported = () => chosen;
+  var placeOf = (ctx) => {
+    const place = ctx.settings?.place;
+    return place && Number.isFinite(place.latitude) && Number.isFinite(place.longitude) ? place : null;
+  };
+  async function loadStops(ctx) {
     const now = ctx.now();
+    if (index && now - index.at < day) return index;
     const saved = await ctx.store.get("stops");
-    if (saved?.all && now - saved.at < day && !far(saved.place, home)) listed = saved;
-    else {
-      try {
-        const all = await allStops(ctx);
-        if (!all.length) throw new LtaError("LTA DataMall returned no bus stops", 200);
-        const nearest = nearestStops(all, home, nearby).map(({ stop, metres }) => ({ stop, metres: Math.round(metres) }));
-        listed = {
-          at: now,
-          place: { latitude: home.latitude, longitude: home.longitude },
-          stops: nearest,
-          all: Object.fromEntries(all.map((stop) => [stop.BusStopCode, [stop.Description, stop.RoadName, stop.Latitude, stop.Longitude]]))
-        };
-        await ctx.store.set("stops", listed);
-      } catch (error) {
-        if (error?.rejectedKey) throw new Error("LTA DataMall turned the account key down.");
-        if (!saved?.all || far(saved.place, home)) throw error;
-        ctx.log("warn", `Bus stops: ${error.message}; using the list from ${new Date(saved.at).toISOString()}`);
-        listed = saved;
-      }
+    if (saved?.all && now - saved.at < day) return index = saved;
+    try {
+      const all = await allStops(ctx);
+      if (!all.length) throw new LtaError("LTA DataMall returned no bus stops", 200);
+      index = { at: now, all: Object.fromEntries(all.map((stop) => [stop.BusStopCode, [stop.Description, stop.RoadName, stop.Latitude, stop.Longitude]])) };
+      await ctx.store.set("stops", index);
+      return index;
+    } catch (error) {
+      if (error?.rejectedKey) throw new Error("LTA DataMall turned the account key down.");
+      if (!saved?.all) throw error;
+      ctx.log("warn", `Bus stops: ${error.message}; using the list from ${new Date(saved.at).toISOString()}`);
+      return index = saved;
     }
-    names = new Map(Object.entries(listed.all).map(([code, [description]]) => [code, description]));
-    extras = [];
-    for (const code of extraCodes(ctx.settings?.extraStops)) {
-      const row = listed.all[code];
+  }
+  async function catalog(ctx) {
+    const { all } = await loadStops(ctx);
+    names = new Map(Object.entries(all).map(([code, [description]]) => [code, description]));
+    const place = placeOf(ctx);
+    chosen = [];
+    for (const item of Array.isArray(ctx.settings?.stops) ? ctx.settings.stops : []) {
+      const row = all[item.value];
       if (!row) {
-        ctx.log("warn", `Extra bus stops: LTA has no stop ${code}`);
+        ctx.log("warn", `Bus stops: LTA has no stop ${item.value}`);
         continue;
       }
-      const stop = stopFrom(code, row);
-      extras.push({ stop, metres: Math.round(distance(home, { latitude: stop.Latitude, longitude: stop.Longitude })) });
+      const stop = stopFrom(item.value, row);
+      chosen.push({ stop, metres: place ? Math.round(distance(place, { latitude: stop.Latitude, longitude: stop.Longitude })) : null });
     }
     useTimetable(await ctx.store.get("timetable"));
     loading = await ctx.store.get("loading") ?? null;
-    return reported().map(({ stop, metres }, order) => ({ key: stop.BusStopCode, label: stopLabel(stop, metres), capabilities: [capability], order }));
+    return chosen.map(({ stop, metres }, order) => ({ key: stop.BusStopCode, label: stopLabel(stop, metres), capabilities: [capability], order }));
+  }
+  var away = (metres) => metres < 950 ? `${Math.max(10, Math.round(metres / 10) * 10)} m` : `${(metres / 1e3).toFixed(1)} km`;
+  async function options(ctx, key, { query }) {
+    if (key !== "stops") return [];
+    if (!index) {
+      const saved = await ctx.store.get("stops");
+      if (!saved?.all) throw new Error("Bus stops are still loading. Try again in a moment.");
+      index = saved;
+    }
+    const words = String(query ?? "").trim().toLowerCase();
+    const place = placeOf(ctx);
+    if (!words && !place) return [];
+    const found = [];
+    for (const code in index.all) {
+      const [description, road, latitude, longitude] = index.all[code];
+      if (words && !code.startsWith(words) && !String(description).toLowerCase().includes(words) && !String(road).toLowerCase().includes(words)) continue;
+      const name = String(description).toLowerCase();
+      const rank = code === words ? 0 : code.startsWith(words) ? 1 : name.startsWith(words) ? 2 : 3;
+      found.push({ code, description, road, rank, metres: place ? distance(place, { latitude, longitude }) : 0 });
+    }
+    if (place) found.sort((a, b) => a.metres - b.metres);
+    else found.sort((a, b) => a.rank - b.rank || (String(a.description) < String(b.description) ? -1 : String(a.description) > String(b.description) ? 1 : 0) || (a.code < b.code ? -1 : 1));
+    return found.slice(0, maxOptions).map((stop) => ({
+      value: stop.code,
+      label: String(stop.description || "Bus stop").slice(0, 120),
+      ...stop.road ? { detail: String(stop.road).slice(0, 120) } : {},
+      ...place ? { meta: away(stop.metres) } : {},
+      ...place && !words ? { group: "Nearest first" } : {}
+    }));
   }
   async function refresh(ctx, keys) {
     const now = new Date(ctx.now());

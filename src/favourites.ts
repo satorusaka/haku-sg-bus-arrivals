@@ -43,7 +43,7 @@ const single = stack({ axis: 'vertical', align: 'stretch', justify: 'center', ga
     empty: noFavourites('No favourites set', 11),
   })))
 
-const base = widget('satorusaka.sgbus.favourites', '2.2.2', 'Favourite buses', [a], {
+const base = widget('satorusaka.sgbus.favourites', '2.3.0', 'Favourite buses', [a], {
   '2x1': { root: single, padding: 'tight' },
   '2x2': column(6, header('none'), favourites(false, 20)),
   '4x2': column(8, header(), favourites(true)),

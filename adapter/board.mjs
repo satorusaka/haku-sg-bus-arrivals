@@ -26,8 +26,10 @@ const tidy = (text, max = 64) => String(text ?? '').replace(/[\p{Cc}\p{Cs}]/gu, 
 
 /** A picker label: "Opp Yishun Stn · 59073 · 120 m". */
 export function stopLabel(stop, metres) {
+  const name = `${tidy(stop.Description) || 'Bus stop'} · ${stop.BusStopCode}`
+  if (metres === null || metres === undefined) return tidy(name, 120)
   const away = metres < 950 ? `${Math.max(10, Math.round(metres / 10) * 10)} m` : `${(metres / 1000).toFixed(1)} km`
-  return tidy(`${tidy(stop.Description) || 'Bus stop'} · ${stop.BusStopCode} · ${away}`, 120)
+  return tidy(`${name} · ${away}`, 120)
 }
 
 /** Minutes since midnight, Singapore time, and the schedule's day: WD, SAT or SUN. */
@@ -144,6 +146,8 @@ export function boardReport({ stop, arrival, routes = [], services = new Map(), 
     later,
     services: listed,
     byNumber: [...listed].sort((a, b) => byNumber(a.no, b.no)),
+    // Every service number, in number order, for the widgets' Favourites setting to pick from.
+    serviceNumbers: [...new Set([...listed].sort((a, b) => byNumber(a.no, b.no)).map(service => service.no))],
     updatedAt: now.toISOString(),
   }
 }
