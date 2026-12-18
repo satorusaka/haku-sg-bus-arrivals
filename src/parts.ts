@@ -1,7 +1,7 @@
 // Pieces the bus widgets share: the service row, minutes, crowding meters, icons for words, the favourite's star, the
 // header, the palette, the favourites setting and the made-up sample data. Each widget file builds its own layouts.
 import {
-  among, fitList, frame, icon, input, level, marquee, modify, padding, paint, rect, scene, setting, stack, text, textSetting, value, when,
+  among, fitList, frame, icon, input, level, listSetting, marquee, modify, padding, paint, rect, scene, setting, stack, text, value, when,
 } from '@haku/sdk/v3'
 import type { V3Node, V3Predicate, V3Ref } from '@haku/sdk/v3'
 import { arrivals } from './capability.ts'
@@ -20,8 +20,13 @@ const loadNames = { seats: 'Seats available', standing: 'Standing available', fu
 export const column = (gap: number, ...children: V3Node[]) => stack({ axis: 'vertical', align: 'stretch', justify: 'start', gap, fill: true }, ...children)
 export const grow = (...children: V3Node[]) => stack({ axis: 'horizontal', align: 'center', gap: 0, fill: true }, ...children)
 
-/** The services the Owner stars on each tile, typed as numbers: "858, 85". Haku matches whole numbers, any case. */
-export const settings = { favourites: textSetting('Favourite services', '') }
+/**
+ * The services the Owner stars on each tile (2.3.0): picked from the bound stop's services in Studio, up to 12, in their
+ * order. A new tile has none. Binding another stop clears them.
+ */
+export const settings = {
+  favourites: listSetting('Favourites', a.field('serviceNumbers'), { max: 12, initial: [], cards: ['Favourites', 'Other services'] }),
+}
 const favourites = setting(settings, 'favourites')
 export const favourite = (s: Service): V3Predicate => among(s.no, favourites)
 
@@ -172,8 +177,9 @@ export function sample() {
   const byNumber = [...services].sort((a, b) => Number.parseInt(a.no) - Number.parseInt(b.no) || a.no.localeCompare(b.no))
   return {
     stop: { code: '59073', name: 'Opp Yishun Stn', road: 'Yishun Ave 2' }, first, later, services, byNumber,
+    serviceNumbers: byNumber.map(service => service.no),
     updatedAt: new Date(moment).toISOString(),
   }
 }
 /** The preview's favourites. */
-export const sampleSettings = { favourites: '858, 85' }
+export const sampleSettings = { favourites: ['858', '85'] }

@@ -32,13 +32,13 @@ const service = {
  * Services with a next bus come first, soonest first; services with no time follow. `first` is the soonest service (the
  * board's hero) and `later` the rest in the same order, so a widget lists them without arithmetic; `services` is all of
  * them, first included, for the lists with no hero; `byNumber` is the same services in service-number order (2, 9, 10,
- * 10e, 155), so a list that loops reorders rarely.
+ * 10e, 155), so a list that loops reorders rarely; `serviceNumbers` lists their numbers for the Favourites setting.
  */
 export const arrivals = {
   name: 'satorusaka.sgbus.arrivals.v1',
   report: {
     type: 'object' as const,
-    required: ['stop', 'first', 'later', 'services', 'byNumber', 'updatedAt'],
+    required: ['stop', 'first', 'later', 'services', 'byNumber', 'serviceNumbers', 'updatedAt'],
     properties: {
       stop: {
         type: 'object' as const, required: ['code', 'name'],
@@ -52,6 +52,8 @@ export const arrivals = {
       later: { type: 'array' as const, maxItems: 35, items: service },
       services: { type: 'array' as const, maxItems: 36, items: service },
       byNumber: { type: 'array' as const, maxItems: 36, items: service },
+      /** Every service number at the stop, in number order: what a widget's Favourites setting picks from (2.3.0). */
+      serviceNumbers: { type: 'array' as const, maxItems: 36, items: { type: 'string' as const, maxLength: 5 } },
       updatedAt: { type: 'string' as const, maxLength: 32 },
     },
   },

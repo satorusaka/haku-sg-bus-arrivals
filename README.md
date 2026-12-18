@@ -1,6 +1,6 @@
 # Haku · Singapore bus arrivals
 
-A Haku extension that shows a bus stop's next buses like a station departures board, from LTA DataMall's Bus Arrival API. You pick the stop in Studio from the 20 stops nearest your household, nearest first.
+A Haku extension that shows a bus stop's next buses like a station departures board, from LTA DataMall's Bus Arrival API. You add the stops you want on the integration's Settings tab, by name or code, or nearest first from a location you choose.
 
 ![Direction D, Platform focus, on widget SDK v3](mocks/widget-preview-v3.png)
 
@@ -10,7 +10,7 @@ Three widgets, all for one stop:
 - **Bus departures** (2×2, 4×2, 4×4, 6×3): no hero, every service one per line in service-number order, favourites pinned to the top.
 - **Favourite buses** (2×1, 2×2, 4×2): only the services you star, each as a small next bus.
 
-Each widget has a **Favourite services** setting per tile: type service numbers such as `858, 85`. Favourites carry a gold star everywhere.
+Each widget has a **Favourites** setting per tile: drag services from the stop's **Other services** into **Favourites**, up to 12, in the order you want them. A new tile has none. Favourites carry a gold star everywhere.
 
 On the board, the next bus leads under a **Next bus** label. On Bus departures and Favourite buses, rows that run past the tile loop upward like the marquee (pinned favourites stay put); under reduced motion, and on the board, lists fit what they can and say "N more services". Each row has the service, where it goes (a loop arrow before a loop service's turning point; a name too long for its space loops like iOS's marquee), how crowded the bus is as three segments in LTA's colours (one green for seats, two amber for standing, three red for limited standing), minutes to the next bus (rounded down; under a minute reads **Arr**), and the bus after as a bare number (with "min" under the hero). Times from the timetable rather than GPS are faded. Services with no time stay at the bottom, dimmed, with an icon: an hourglass while the service runs with no estimate, a no-entry sign outside its hours. The last bus of the night carries a moon icon.
 
@@ -22,19 +22,21 @@ Every household uses its own LTA DataMall account key. Request one at [LTA DataM
 
 ## Set it up
 
-1. **Set the household location** in Studio › Settings, if you haven't.
-2. **Install the extension** in Studio from `satorusaka/haku-sg-bus-arrivals`, version `2.2.2`. Studio shows what its code may do and asks you to **Install and allow**:
+1. **Install the extension** in Studio from `satorusaka/haku-sg-bus-arrivals`, version `2.3.0`. Studio shows what its code may do and asks you to **Install and allow**:
    - connects only to `datamall2.mytransport.sg`, which is also the only place your key goes;
-   - uses your precise household location to list the nearest stops (you can switch it to approximate on the connection's page, which lists stops near a point up to about 1 km away);
-   - keeps up to 2 MB: the stop list and the timetable for the listed stops.
-3. **Add the integration** in Studio › Integrations › Add integration › Singapore bus arrivals, and enter your LTA account key. To list a stop that isn't among the 20 nearest home, type its five-digit code (it's on the stop's pole) in **Extra bus stops**, such as `59073, 83139`; up to 10, listed first.
+   - uses a location you choose, if any, to sort bus stops by distance (you can switch it to approximate on the connection's page);
+   - keeps up to 2 MB: the stop list and the timetable for your stops.
+2. **Add the integration** in Studio › Integrations › Add integration › Singapore bus arrivals, and enter your LTA account key. It starts with no stops.
+3. **Add bus stops** on the integration's **Settings** tab. Without a location, search by name or by the five-digit code on the stop's pole. Set **Location** (your household's, or latitude and longitude, or this device's) and the search lists the nearest stops first, with how far each is. Up to 30 stops, in the order you choose. Saving adds them without a reconnect.
 4. **Add a Bus arrivals, Bus departures or Favourite buses widget** to a display and pick a stop.
 
-The module lists the 20 stops nearest home and reads their arrivals every 30 seconds: 20 calls, about 58,000 a day, well under LTA's 10 million. Bus stops load when the connection starts and are kept for a day. Routes and services load in the background, eight pages every 30 seconds, so for the first few minutes a service LTA has no time for shows the no-estimate hourglass even outside its hours.
+2.3.0 needs a Haku server with the integration Settings tab (Haku PR 436). It replaces the 20 nearest stops and Extra bus stops of earlier versions: after updating, add your stops on the Settings tab.
+
+The module reads each stop's arrivals every 30 seconds: 10 stops is 10 calls, about 29,000 a day, well under LTA's 10 million. Bus stops load when the connection starts and are kept for a day. Routes and services load in the background, eight pages every 30 seconds, so for the first few minutes a service LTA has no time for shows the no-estimate hourglass even outside its hours.
 
 ### Or run the adapter container
 
-The adapter container still reports the same capability if you'd rather run it next to Haku. With Haku's Compose setup, see [compose.sgbus.yaml](compose.sgbus.yaml): clone this repository beside Haku's checkout, make a token, add the file to `COMPOSE_FILE`, set `HAKU_V1_PRIVATE_ADAPTER_HOSTS=sgbus`, and `docker compose up -d --build`. Then in Studio › Integrations add an external adapter at `ws://sgbus:8080/adapter` with the token, link it to Singapore bus arrivals, and enter your LTA account key. The container lists only the nearest stops: Extra bus stops needs the runtime module.
+The adapter container still reports the same capability if you'd rather run it next to Haku. With Haku's Compose setup, see [compose.sgbus.yaml](compose.sgbus.yaml): clone this repository beside Haku's checkout, make a token, add the file to `COMPOSE_FILE`, set `HAKU_V1_PRIVATE_ADAPTER_HOSTS=sgbus`, and `docker compose up -d --build`. Then in Studio › Integrations add an external adapter at `ws://sgbus:8080/adapter` with the token, link it to Singapore bus arrivals, and enter your LTA account key. The container lists only the nearest stops: choosing stops on the Settings tab needs the runtime module.
 
 | Variable | Default | What |
 | --- | --- | --- |

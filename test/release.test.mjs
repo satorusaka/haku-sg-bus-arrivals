@@ -24,8 +24,9 @@ test('the committed release is what the SDK builds from src/index.ts, and Haku a
   assert.deepEqual(validated.widgets.map(widget => [widget.key, widget.formatVersion]), [
     ['satorusaka.sgbus.arrivals', 3], ['satorusaka.sgbus.departures', 3], ['satorusaka.sgbus.favourites', 3],
   ])
-  assert.deepEqual(validated.manifest.adapter.settings.map(({ key, secret, required }) => [key, secret, required]), [
-    ['accountKey', true, true], ['extraStops', false, false],
+  // The Settings tab (2.3.0): the key, a location to sort by, and the stops the Owner adds.
+  assert.deepEqual(validated.manifest.adapter.settings.map(({ key, type, secret, required }) => [key, type, secret, required]), [
+    ['accountKey', 'text', true, true], ['place', 'location', false, false], ['stops', 'choices', false, false],
   ])
   assert.equal(validated.manifest.adapter.household, true)
   // The runtime module may reach only LTA DataMall, and only DataMall receives the key.

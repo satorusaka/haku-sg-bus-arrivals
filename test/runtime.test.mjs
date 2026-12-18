@@ -78,12 +78,15 @@ after(() => {
 
 const release = async () => validateExtensionRelease(manifestBytes, 'satorusaka/haku-sg-bus-arrivals', JSON.parse(manifestBytes).version, path => readFileSync(resolve(root, path)))
 
-async function start(store = new Map(), { key = testKey, household = home, extraStops } = {}) {
+const chosen = codes => JSON.stringify(codes.map(code => ({ value: code, label: stops.find(stop => stop.BusStopCode === code)?.Description ?? code })))
+const homePlace = '{"mode":"household"}'
+
+async function start(store = new Map(), { key = testKey, household = home, stopCodes = ['83139', '83131', '82009'], place = homePlace } = {}) {
   const validated = await release()
   const logs = []
   const runner = await startRunner({
     code: readFileSync(resolve(root, validated.manifest.runtime.module.path), 'utf8'),
-    runtime: runtimeDeclarationFromManifest(validated.manifest), values: { accountKey: key, ...(extraStops === undefined ? {} : { extraStops }) }, household, store,
+    runtime: runtimeDeclarationFromManifest(validated.manifest), values: { accountKey: key, place, stops: chosen(stopCodes) }, household, store,
     onLog: (level, message) => logs.push(`${level} ${message}`),
     // The test refreshes back to back, not every 30 s, so it lifts the request rate; CPU and wall budgets stay as shipped.
     limits: { ...defaultRunnerLimits, burst: 100_000, perMinute: 100_000 },
@@ -94,15 +97,15 @@ async function start(store = new Map(), { key = testKey, household = home, extra
   return { runner, logs }
 }
 
-test('the module lists the 20 nearest stops and reports boards Haku accepts, inside its budgets', { skip: !hasOpenssl }, async () => {
+test('the module lists the stops the Owner added, in their order, and reports boards Haku accepts, inside its budgets', { skip: !hasOpenssl }, async () => {
   seen.length = 0
   const store = new Map()
   const { runner, logs } = await start(store)
   try {
     const listed = await runner.call('catalog', [])
     assert.equal(listed.error, undefined)
-    assert.equal(listed.value.length, 20)
-    assert.deepEqual(listed.value.slice(0, 3).map(resource => [resource.key, resource.order]), [['83139', 0], ['83131', 1], ['82009', 2]])
+    assert.equal(listed.value.length, 3)
+    assert.deepEqual(listed.value.map(resource => [resource.key, resource.order]), [['83139', 0], ['83131', 1], ['82009', 2]])
     assert.match(listed.value[0].label, /^Blk 101 · 83139 · \d+ m$/)
     assert.ok(listed.cpuMs < 2000, `catalog CPU ${Math.round(listed.cpuMs)} ms`)
     assert.ok(seen.every(request => request.key === testKey), 'LTA gets the household’s own key')
@@ -123,7 +126,7 @@ test('the module lists the 20 nearest stops and reports boards Haku accepts, ins
     }
     assert.ok(cpu < 250, `refresh CPU ${Math.round(cpu)} ms`)
     if (process.env.SGBUS_REPORT_BUDGETS) console.log(`catalog ${Math.round(listed.cpuMs)} ms CPU, ${Math.round(listed.wallMs)} ms wall; refresh up to ${Math.round(cpu)} ms CPU; timetable after ${ticks} refreshes`)
-    assert.equal(first.length, 20)
+    assert.equal(first.length, 3)
     for (const report of first) assert.equal(validator.safeParse(report.value).success, true, `report for ${report.key}`)
     assert.ok(logs.some(line => line.includes('Timetable loaded')), logs.join('\n'))
 
@@ -150,41 +153,69 @@ test('the module lists the 20 nearest stops and reports boards Haku accepts, ins
   seen.length = 0
   const again = await start(store)
   try {
-    assert.equal((await again.runner.call('catalog', [])).value.length, 20)
+    assert.equal((await again.runner.call('catalog', [])).value.length, 3)
     const result = await again.runner.call('refresh', [['83139']])
     assert.equal(result.value[0].value.stop.code, '83139')
     assert.deepEqual([...new Set(seen.map(request => request.path.split('/').pop()))], ['BusArrival'])
   } finally { again.runner.stop() }
 })
 
-test('stops added by code in Extra bus stops come first and get boards and routes', { skip: !hasOpenssl }, async () => {
+test('a new connection has no stops; the search finds them by name or code, nearest first with a location', { skip: !hasOpenssl }, async () => {
   const store = new Map()
-  // 84009 and 83139 are among the nearest anyway; 10500 is a filler stop far away; 99999 doesn't exist.
-  const { runner, logs } = await start(store, { extraStops: '84009, 10500;99999 83139 84009' })
+  const { runner } = await start(store, { stopCodes: [], place: '{"mode":"none"}' })
   try {
     const listed = await runner.call('catalog', [])
     assert.equal(listed.error, undefined)
-    assert.deepEqual(listed.value.slice(0, 4).map(resource => [resource.key, resource.order]), [['84009', 0], ['10500', 1], ['83139', 2], ['83131', 3]])
-    assert.match(listed.value[0].label, /^Bedok Int · 84009 · \d+(\.\d)? km$/)
-    assert.equal(listed.value.filter(resource => resource.key === '83139').length, 1, 'a nearby stop typed again is listed once')
-    assert.equal(listed.value.length, 21, 'the 20 nearest (84009 and 83139 among them) and 10500')
-    assert.ok(logs.some(line => line.includes('no stop 99999')), logs.join('\n'))
-    const result = await runner.call('refresh', [['84009', '10500']])
-    assert.deepEqual(result.value.map(report => [report.key, report.value.stop.code]), [['84009', '84009'], ['10500', '10500']])
-    for (let tick = 0; tick < 20 && !logs.some(line => line.includes('Timetable loaded')); tick++) await runner.call('refresh', [['84009']])
+    assert.deepEqual(listed.value, [])
+    // No location: nothing until the Owner types, then matches by code or name.
+    assert.deepEqual((await runner.call('options', ['stops', { query: '' }])).value, [])
+    // Codes that start with what was typed come before names that only contain it.
+    const byCode = await runner.call('options', ['stops', { query: '831' }])
+    assert.deepEqual(byCode.value.slice(0, 2).map(option => option.value), ['83139', '83131'])
+    assert.ok(byCode.value.every(option => !option.meta && !option.group), JSON.stringify(byCode.value))
+    const byName = await runner.call('options', ['stops', { query: 'bedok int' }])
+    assert.deepEqual(byName.value.map(option => [option.value, option.label]), [['84009', 'Bedok Int']])
+    assert.ok(byName.cpuMs < 250, `options CPU ${Math.round(byName.cpuMs)} ms`)
+    assert.deepEqual((await runner.call('options', ['other', { query: 'bedok' }])).value, [])
+  } finally { runner.stop() }
+
+  // With a location: an empty search lists the nearest 50, nearest first, with how far each is.
+  const located = await start(store, { stopCodes: [], place: JSON.stringify({ mode: 'custom', latitude: home.latitude, longitude: home.longitude }) })
+  try {
+    await located.runner.call('catalog', [])
+    const nearest = await located.runner.call('options', ['stops', { query: '' }])
+    assert.equal(nearest.value.length, 50)
+    assert.deepEqual(nearest.value.slice(0, 2).map(option => option.value), ['83139', '83131'])
+    assert.ok(nearest.value.every(option => option.group === 'Nearest first' && /^\d+(\.\d)? k?m$/.test(option.meta)), JSON.stringify(nearest.value[0]))
+    const typed = await located.runner.call('options', ['stops', { query: 'filler stop 10' }])
+    assert.ok(typed.value.length > 0 && typed.value.every(option => !option.group))
+  } finally { located.runner.stop() }
+
+  // A stop the Owner adds far away (10500) gets its board and its routes; one LTA doesn't have is left out.
+  const far = await start(store, { stopCodes: ['10500', '99999', '84009'] })
+  try {
+    const listed = await far.runner.call('catalog', [])
+    assert.deepEqual(listed.value.map(resource => [resource.key, resource.order]), [['10500', 0], ['84009', 1]])
+    assert.match(listed.value[1].label, /^Bedok Int · 84009 · \d+(\.\d)? km$/)
+    assert.ok(far.logs.some(line => line.includes('no stop 99999')), far.logs.join('\n'))
+    const result = await far.runner.call('refresh', [['10500', '84009']])
+    assert.deepEqual(result.value.map(report => [report.key, report.value.stop.code]), [['10500', '10500'], ['84009', '84009']])
+    for (let tick = 0; tick < 20 && !far.logs.some(line => line.includes('Timetable loaded')); tick++) await far.runner.call('refresh', [['84009']])
     const timetable = JSON.parse(store.get('timetable'))
     assert.ok(timetable.codes.includes('10500') && timetable.routes.some(row => row.BusStopCode === '10500'), 'routes for the added stop')
-  } finally { runner.stop() }
+  } finally { far.runner.stop() }
+
+  // Without a location a stop's name carries no distance.
+  const plain = await start(store, { stopCodes: ['84009'], place: '{"mode":"none"}' })
+  try { assert.deepEqual((await plain.runner.call('catalog', [])).value.map(resource => resource.label), ['Bedok Int · 84009']) } finally { plain.runner.stop() }
 })
 
-test('catalog fails clearly on a key LTA turns down or with no household location', { skip: !hasOpenssl }, async () => {
+test('catalog fails clearly on a key LTA turns down', { skip: !hasOpenssl }, async () => {
   rejectKey = 'wrong-key-not-real'
   try {
     const wrong = await start(new Map(), { key: rejectKey })
     try { assert.match((await wrong.runner.call('catalog', [])).error, /turned the account key down/) } finally { wrong.runner.stop() }
   } finally { rejectKey = null }
-  const nowhere = await start(new Map(), { household: null })
-  try { assert.match((await nowhere.runner.call('catalog', [])).error, /household location/) } finally { nowhere.runner.stop() }
 })
 
 test('a stop keeps its board through two misses and reads as unavailable on the third', { skip: !hasOpenssl }, async () => {

@@ -3,28 +3,28 @@
   "id": "satorusaka.sgbus",
   "title": "Singapore bus arrivals",
   "repository": "satorusaka/haku-sg-bus-arrivals",
-  "version": "2.2.2",
+  "version": "2.3.0",
   "compatibility": {
     "serverMajor": 1
   },
   "widgets": [
     {
       "path": "release/satorusaka.sgbus.arrivals.widget.json",
-      "sha256": "53ece96927e3ab094abfabb360abc5b8d4769a2bb9643df89229e49bf30385d2"
+      "sha256": "3cf22bbcae76e74f4df41d3c57f78bd4537136a0631254c2ad2210f8b7fbbc68"
     },
     {
       "path": "release/satorusaka.sgbus.departures.widget.json",
-      "sha256": "a0ff5b4c9b14b81796c4b10d3df967e8385b321c2d47b8150c3d674bf4952916"
+      "sha256": "6f24a523f7c6193a3e5be992dcf71d37cbd6b2d4fec1c21ef2f7af7b8f247219"
     },
     {
       "path": "release/satorusaka.sgbus.favourites.widget.json",
-      "sha256": "50786bd10278d9c0f7e671907fbf5f232b817a3d11e249c0545956f617def1fa"
+      "sha256": "61a21b6c1e33d9e77585b507076a620854ee0bf0a52b9599859036d6c8618d54"
     }
   ],
   "capabilities": [
     {
       "path": "release/satorusaka.sgbus.arrivals.v1.capability.json",
-      "sha256": "4ade7703bfb0ea797f565e3e052b43d4119b53e12430afca7c0c14dd6dcc43dc"
+      "sha256": "ef206e7b39f2ef02eafcd3a9f36e081c88f33ad9fd4c84030d01ae5c000f56dd"
     }
   ],
   "adapter": {
@@ -32,26 +32,36 @@
     "settings": [
       {
         "key": "accountKey",
-        "label": "LTA account key",
+        "label": "Account key",
+        "section": "LTA DataMall",
         "type": "text",
         "secret": true,
         "required": true,
         "maxLength": 64
       },
       {
-        "key": "extraStops",
-        "label": "Extra bus stops",
-        "type": "text",
-        "help": "Codes of other stops to list, such as 59073, 83139. Each stop’s code is on its pole.",
+        "key": "place",
+        "label": "Location",
+        "section": "Location",
+        "type": "location",
         "required": false,
-        "maxLength": 80
+        "maxLength": 128
+      },
+      {
+        "key": "stops",
+        "label": "Bus stops",
+        "type": "choices",
+        "maxItems": 30,
+        "placeholder": "Add a bus stop by name or code",
+        "required": false,
+        "maxLength": 256
       }
     ]
   },
   "runtime": {
     "module": {
       "path": "release/runtime.js",
-      "sha256": "6bd22616d78fadfa2090ce2bd4daace0b0f2602333fcb3656d537b1c895007d3"
+      "sha256": "098b9bd7b7241cc57feb03c948a80e5250baf7430ff8b496b0876ef945024aec"
     },
     "refreshSeconds": 30,
     "network": [
@@ -62,7 +72,7 @@
     ],
     "location": {
       "precision": "precise",
-      "purpose": "Lists the bus stops nearest your home"
+      "purpose": "Sorts bus stops by distance from the location you choose"
     },
     "sendTo": {
       "accountKey": [

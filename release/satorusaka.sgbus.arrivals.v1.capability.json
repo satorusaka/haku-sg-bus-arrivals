@@ -8,6 +8,7 @@
       "later",
       "services",
       "byNumber",
+      "serviceNumbers",
       "updatedAt"
     ],
     "properties": {
@@ -352,6 +353,14 @@
               "type": "boolean"
             }
           }
+        }
+      },
+      "serviceNumbers": {
+        "type": "array",
+        "maxItems": 36,
+        "items": {
+          "type": "string",
+          "maxLength": 5
         }
       },
       "updatedAt": {

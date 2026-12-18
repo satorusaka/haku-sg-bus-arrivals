@@ -12,7 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { hakuDir, linkHaku } from './scripts/link-haku.mjs'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
-export const version = '2.2.2'
+export const version = '2.3.0'
 /** Each widget's source and key. */
 export const widgets = [
   ['src/index.ts', 'satorusaka.sgbus.arrivals'],
@@ -23,10 +23,12 @@ export const widgets = [
 /** The adapter's needs, which Studio asks for when someone adds the integration. */
 export const adapter = {
   household: true,
+  // The integration's Settings tab (2.3.0): the key, a location to sort stops by, and the stops, which the module
+  // searches. A new connection has no stops.
   settings: [
-    { key: 'accountKey', label: 'LTA account key', type: 'text', secret: true, required: true, maxLength: 64 },
-    // Stops beyond the 20 nearest, by the five-digit code on the stop's pole; the runtime module lists them first.
-    { key: 'extraStops', label: 'Extra bus stops', type: 'text', help: 'Codes of other stops to list, such as 59073, 83139. Each stop’s code is on its pole.', required: false, maxLength: 80 },
+    { key: 'accountKey', label: 'Account key', section: 'LTA DataMall', type: 'text', secret: true, required: true, maxLength: 64 },
+    { key: 'place', label: 'Location', section: 'Location', type: 'location', required: false, maxLength: 128 },
+    { key: 'stops', label: 'Bus stops', type: 'choices', maxItems: 30, placeholder: 'Add a bus stop by name or code', required: false, maxLength: 256 },
   ],
 }
 
@@ -37,7 +39,7 @@ export const adapter = {
 export const runtime = {
   refreshSeconds: 30,
   network: [{ host: 'datamall2.mytransport.sg', purpose: 'Bus arrival times, stops and routes from LTA DataMall' }],
-  location: { precision: 'precise', purpose: 'Lists the bus stops nearest your home' },
+  location: { precision: 'precise', purpose: 'Sorts bus stops by distance from the location you choose' },
   sendTo: { accountKey: ['datamall2.mytransport.sg'] },
   storageBytes: 2 * 1024 * 1024,
   actions: false,

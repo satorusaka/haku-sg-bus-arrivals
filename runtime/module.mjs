@@ -1,23 +1,24 @@
 // The Singapore bus arrivals runtime module: the adapter's job, run by Haku in its sandbox (ADR-041), so there is no
-// container to run. Haku calls `catalog` once when the connection starts and `refresh` every 30 seconds with the
-// listed stops. Built into release/runtime.js by build-release.mjs with the SDK's runtime preset.
+// container to run. The Owner adds bus stops on the integration's Settings tab: `options` answers the search there (by
+// name or code, nearest first when a location is set), and `catalog` lists the stops they added, in their order. Haku
+// calls `refresh` every 30 seconds with those stops. Built into release/runtime.js by build-release.mjs.
 //
-// Budgets: catalog has 2 s of CPU and refresh 250 ms, each with 15 s of wall time and at most 4 requests in flight.
-// Bus stops (about 11 pages of 500) load in catalog. Routes (about 55 pages) are too many for one call, so they load
-// eight pages per refresh, keeping only rows for the listed stops, and are saved as they go so a restart resumes.
-import { boardReport, distance, nearestStops, stopLabel } from '../adapter/board.mjs'
+// Budgets: catalog has 2 s of CPU and refresh and options 250 ms, each with 15 s of wall time and at most 4 requests in
+// flight. Bus stops (about 11 pages of 500) load in catalog and are kept for a day. Routes (about 55 pages) are too many
+// for one call, so they load eight pages per refresh, keeping only rows for the listed stops, and are saved as they go
+// so a restart resumes.
+import { boardReport, distance, stopLabel } from '../adapter/board.mjs'
 
 export const capability = 'satorusaka.sgbus.arrivals.v1'
 const base = 'https://datamall2.mytransport.sg/ltaodataservice'
 const day = 24 * 60 * 60 * 1000
 const pageSize = 500
-const nearby = 20
+/** Search results Haku shows. */
+const maxOptions = 50
 /** Requests at once: Haku refuses a fifth. */
 const parallel = 4
 /** Timetable pages fetched per refresh, after the arrivals. */
 const pagesPerRefresh = 8
-/** A move further than this lists the stops again. */
-const movedMetres = 100
 
 class LtaError extends Error {
   constructor(message, status) {
@@ -71,17 +72,10 @@ const compactService = row => ({
   ServiceNo: row.ServiceNo, Direction: row.Direction, OriginCode: row.OriginCode, DestinationCode: row.DestinationCode, LoopDesc: row.LoopDesc,
 })
 
-function far(a, b) {
-  const rad = Math.PI / 180
-  const dy = (a.latitude - b.latitude) * 111_320
-  const dx = (a.longitude - b.longitude) * 111_320 * Math.cos(a.latitude * rad)
-  return Math.hypot(dx, dy) > movedMetres
-}
-
 // What the module holds between calls. Haku keeps one sandbox for the connection, so this lives until it restarts;
 // ctx.store keeps the same things across restarts.
-let listed = null      // { at, place, stops: [{ stop, metres }], all: { code: [description, road, latitude, longitude] } }
-let extras = []        // [{ stop, metres }] for the codes in the Extra bus stops setting
+let index = null       // { at, all: { code: [description, road, latitude, longitude] } }
+let chosen = []        // [{ stop, metres }] for the stops in the Bus stops setting, in the Owner's order
 let names = new Map()
 let timetable = null   // { at, codes, routes, services }
 let routes = []
@@ -95,57 +89,87 @@ function useTimetable(value) {
   services = new Map((value?.services ?? []).map(row => [`${row.ServiceNo}:${row.Direction}`, row]))
 }
 
-/** At most this many extra stops, so refresh stays inside its budget. */
-const maxExtras = 10
-/** The five-digit stop codes in the Extra bus stops setting, in the order typed, without repeats. */
-export function extraCodes(setting) {
-  const codes = typeof setting === 'string' ? setting.match(/\b\d{5}\b/g) ?? [] : []
-  return [...new Set(codes)].slice(0, maxExtras)
+const stopFrom = (code, [Description, RoadName, Latitude, Longitude]) => ({ BusStopCode: code, Description, RoadName, Latitude, Longitude })
+/** The stops whose boards the module reports. */
+const reported = () => chosen
+/** The Owner's location setting: a place, or null for None. */
+const placeOf = ctx => {
+  const place = ctx.settings?.place
+  return place && Number.isFinite(place.latitude) && Number.isFinite(place.longitude) ? place : null
 }
 
-const stopFrom = (code, [Description, RoadName, Latitude, Longitude]) => ({ BusStopCode: code, Description, RoadName, Latitude, Longitude })
-/** The stops whose boards the module reports: the extras first, then the nearest. */
-const reported = () => [...extras, ...(listed?.stops ?? []).filter(({ stop }) => !extras.some(extra => extra.stop.BusStopCode === stop.BusStopCode))]
+/** Every stop, from today's saved list or LTA; yesterday's list if LTA can't be reached. */
+async function loadStops(ctx) {
+  const now = ctx.now()
+  if (index && now - index.at < day) return index
+  const saved = await ctx.store.get('stops')
+  if (saved?.all && now - saved.at < day) return (index = saved)
+  try {
+    const all = await allStops(ctx)
+    if (!all.length) throw new LtaError('LTA DataMall returned no bus stops', 200)
+    index = { at: now, all: Object.fromEntries(all.map(stop => [stop.BusStopCode, [stop.Description, stop.RoadName, stop.Latitude, stop.Longitude]])) }
+    await ctx.store.set('stops', index)
+    return index
+  } catch (error) {
+    if (error?.rejectedKey) throw new Error('LTA DataMall turned the account key down.')
+    if (!saved?.all) throw error
+    ctx.log('warn', `Bus stops: ${error.message}; using the list from ${new Date(saved.at).toISOString()}`)
+    return (index = saved)
+  }
+}
 
 /**
- * Lists the stops nearest the household, nearest first, after any stops the Owner added by code in the extension's
- * Extra bus stops setting. A changed setting reconnects, so the catalog runs again.
+ * Lists the stops the Owner added on the Settings tab, in their order. A new connection has none. Saving the settings
+ * runs this again without a reconnect, so stops come and go as resources.
  */
 export async function catalog(ctx) {
-  const home = ctx.household
-  if (!home) throw new Error('Set the household location in Haku first: the stops listed are the ones nearest it.')
-  const now = ctx.now()
-  const saved = await ctx.store.get('stops')
-  if (saved?.all && now - saved.at < day && !far(saved.place, home)) listed = saved
-  else {
-    try {
-      const all = await allStops(ctx)
-      if (!all.length) throw new LtaError('LTA DataMall returned no bus stops', 200)
-      const nearest = nearestStops(all, home, nearby).map(({ stop, metres }) => ({ stop, metres: Math.round(metres) }))
-      listed = {
-        at: now, place: { latitude: home.latitude, longitude: home.longitude }, stops: nearest,
-        all: Object.fromEntries(all.map(stop => [stop.BusStopCode, [stop.Description, stop.RoadName, stop.Latitude, stop.Longitude]])),
-      }
-      await ctx.store.set('stops', listed)
-    } catch (error) {
-      if (error?.rejectedKey) throw new Error('LTA DataMall turned the account key down.')
-      // Keep yesterday's list if LTA is unreachable and the household hasn't moved.
-      if (!saved?.all || far(saved.place, home)) throw error
-      ctx.log('warn', `Bus stops: ${error.message}; using the list from ${new Date(saved.at).toISOString()}`)
-      listed = saved
-    }
-  }
-  names = new Map(Object.entries(listed.all).map(([code, [description]]) => [code, description]))
-  extras = []
-  for (const code of extraCodes(ctx.settings?.extraStops)) {
-    const row = listed.all[code]
-    if (!row) { ctx.log('warn', `Extra bus stops: LTA has no stop ${code}`); continue }
-    const stop = stopFrom(code, row)
-    extras.push({ stop, metres: Math.round(distance(home, { latitude: stop.Latitude, longitude: stop.Longitude })) })
+  const { all } = await loadStops(ctx)
+  names = new Map(Object.entries(all).map(([code, [description]]) => [code, description]))
+  const place = placeOf(ctx)
+  chosen = []
+  for (const item of Array.isArray(ctx.settings?.stops) ? ctx.settings.stops : []) {
+    const row = all[item.value]
+    if (!row) { ctx.log('warn', `Bus stops: LTA has no stop ${item.value}`); continue }
+    const stop = stopFrom(item.value, row)
+    chosen.push({ stop, metres: place ? Math.round(distance(place, { latitude: stop.Latitude, longitude: stop.Longitude })) : null })
   }
   useTimetable(await ctx.store.get('timetable'))
   loading = (await ctx.store.get('loading')) ?? null
-  return reported().map(({ stop, metres }, order) => ({ key: stop.BusStopCode, label: stopLabel(stop, metres), capabilities: [capability], order }))
+  return chosen.map(({ stop, metres }, order) => ({ key: stop.BusStopCode, label: stopLabel(stop, metres), capabilities: [capability], order }))
+}
+
+const away = metres => metres < 950 ? `${Math.max(10, Math.round(metres / 10) * 10)} m` : `${(metres / 1000).toFixed(1)} km`
+
+/**
+ * The search on the Settings tab's Bus stops: stops whose code starts with, or whose name or road contains, what the
+ * Owner typed. With a location, nearest first, and an empty search lists the nearest. Without one it needs a name or
+ * code. `ctx.settings` holds the Owner's unsaved values, so a location just picked already sorts.
+ */
+export async function options(ctx, key, { query }) {
+  if (key !== 'stops') return []
+  if (!index) {
+    const saved = await ctx.store.get('stops')
+    if (!saved?.all) throw new Error('Bus stops are still loading. Try again in a moment.')
+    index = saved
+  }
+  const words = String(query ?? '').trim().toLowerCase()
+  const place = placeOf(ctx)
+  if (!words && !place) return []
+  const found = []
+  for (const code in index.all) {
+    const [description, road, latitude, longitude] = index.all[code]
+    if (words && !code.startsWith(words) && !String(description).toLowerCase().includes(words) && !String(road).toLowerCase().includes(words)) continue
+    // Without a location: the code typed, then codes that start with it, then names that start with it, then the rest.
+    const name = String(description).toLowerCase()
+    const rank = code === words ? 0 : code.startsWith(words) ? 1 : name.startsWith(words) ? 2 : 3
+    found.push({ code, description, road, rank, metres: place ? distance(place, { latitude, longitude }) : 0 })
+  }
+  if (place) found.sort((a, b) => a.metres - b.metres)
+  else found.sort((a, b) => a.rank - b.rank || (String(a.description) < String(b.description) ? -1 : String(a.description) > String(b.description) ? 1 : 0) || (a.code < b.code ? -1 : 1))
+  return found.slice(0, maxOptions).map(stop => ({
+    value: stop.code, label: String(stop.description || 'Bus stop').slice(0, 120), ...(stop.road ? { detail: String(stop.road).slice(0, 120) } : {}),
+    ...(place ? { meta: away(stop.metres) } : {}), ...(place && !words ? { group: 'Nearest first' } : {}),
+  }))
 }
 
 /** Each stop's board. A stop LTA can't answer for keeps its last board through two misses, then reads as unavailable. */
