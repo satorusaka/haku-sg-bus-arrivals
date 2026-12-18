@@ -43,10 +43,11 @@ const single = stack({ axis: 'vertical', align: 'stretch', justify: 'center', ga
     empty: noFavourites('No favourites set', 11),
   })))
 
-const base = widget('satorusaka.sgbus.favourites', '2.3.0', 'Favourite buses', [a], {
+const base = widget('satorusaka.sgbus.favourites', '2.4.0', 'Favourite buses', [a], {
   '2x1': { root: single, padding: 'tight' },
-  '2x2': column(6, header('none'), favourites(false, 20)),
-  '4x2': column(8, header(), favourites(true)),
+  // Ranges (2.4.0, Haku doc 36): narrow tiles 2 to 3 wide, wide rows from 4.
+  '2x2..3x8': column(6, header('none'), favourites(false, 20)),
+  '4x2..8x8': column(8, header(), favourites(true)),
 }, settings, palette)
 
 export default preview(base, { reports: { arrivals: sample() }, settings: sampleSettings })
