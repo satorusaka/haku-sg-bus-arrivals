@@ -22,7 +22,7 @@ Every household uses its own LTA DataMall account key. Request one at [LTA DataM
 
 ## Set it up
 
-1. **Install the extension** in Studio from `satorusaka/haku-sg-bus-arrivals`, version `2.3.0`. Studio shows what its code may do and asks you to **Install and allow**:
+1. **Install the extension** in Studio from `satorusaka/haku-sg-bus-arrivals`, version `2.4.0`. Studio shows what its code may do and asks you to **Install and allow**:
    - connects only to `datamall2.mytransport.sg`, which is also the only place your key goes;
    - uses a location you choose, if any, to sort bus stops by distance (you can switch it to approximate on the connection's page);
    - keeps up to 2 MB: the stop list and the timetable for your stops.
@@ -30,7 +30,7 @@ Every household uses its own LTA DataMall account key. Request one at [LTA DataM
 3. **Add bus stops** on the integration's **Settings** tab. Without a location, search by name or by the five-digit code on the stop's pole. Set **Location** (your household's, or latitude and longitude, or this device's) and the search lists the nearest stops first, with how far each is. Up to 30 stops, in the order you choose. Saving adds them without a reconnect.
 4. **Add a Bus arrivals, Bus departures or Favourite buses widget** to a display and pick a stop.
 
-2.3.0 needs a Haku server with the integration Settings tab (Haku PR 436). It replaces the 20 nearest stops and Extra bus stops of earlier versions: after updating, add your stops on the Settings tab.
+2.4.0's widgets resize freely within ranges (Bus arrivals from 4×2 up, the other two from 2×2), which needs a Haku server with range layouts (Haku PR 467). 2.3.0 needs a Haku server with the integration Settings tab (Haku PR 436). It replaces the 20 nearest stops and Extra bus stops of earlier versions: after updating, add your stops on the Settings tab.
 
 The module reads each stop's arrivals every 30 seconds: 10 stops is 10 calls, about 29,000 a day, well under LTA's 10 million. Bus stops load when the connection starts and are kept for a day. Routes and services load in the background, eight pages every 30 seconds, so for the first few minutes a service LTA has no time for shows the no-estimate hourglass even outside its hours.
 
