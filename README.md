@@ -22,7 +22,7 @@ Every household uses its own LTA DataMall account key. Request one at [LTA DataM
 
 ## Set it up
 
-1. **Install the extension** in Studio from `satorusaka/haku-sg-bus-arrivals`, version `2.4.0`. Studio shows what its code may do and asks you to **Install and allow**:
+1. **Install the extension** in Studio from `satorusaka/haku-sg-bus-arrivals`, version `2.4.1`. Studio shows what its code may do and asks you to **Install and allow**:
    - connects only to `datamall2.mytransport.sg`, which is also the only place your key goes;
    - uses a location you choose, if any, to sort bus stops by distance (you can switch it to approximate on the connection's page);
    - keeps up to 2 MB: the stop list and the timetable for your stops.

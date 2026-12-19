@@ -132,11 +132,11 @@ export function row(s: Service, options: RowOptions = {}): V3Node {
 }
 
 /**
- * A list of services: as many rows as fit, then "N more services". With `scroll`, rows that don't fit loop upward like
+ * A list of services: as many rows as fit (up to the 36 a stop reports), then "N more services". With `scroll`, rows that don't fit loop upward like
  * the marquee instead (Haku HAK-347), except under reduced motion. `air` adds room above and below each row.
  */
 export const list = (source: V3Ref, options: RowOptions & { air?: number; empty?: string; pin?: boolean; scroll?: boolean } = {}) => fitList(source, {
-  limit: options.scroll ? 36 : 14,
+  limit: 36,
   ...(options.scroll ? { overflow: 'scroll' as const } : {}),
   row: item => options.air ? modify(column(0, row(item, options)), padding({ horizontal: 0, vertical: options.air })) : column(0, row(item, options)),
   ...(options.pin ? { pin: (item: Service) => [favourite(item)] } : {}),
