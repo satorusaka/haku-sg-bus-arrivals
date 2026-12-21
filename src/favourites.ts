@@ -2,7 +2,7 @@
 import { fitList, frame, level, modify, padding, preview, stack, text, when, widget } from '@haku/sdk/v3'
 import type { V3Node } from '@haku/sdk/v3'
 import {
-  a, after, column, destination, favourite, grow, header, meter, minutes, noTime, ok, palette, sample, sampleSettings, serviceNo,
+  a, after, column, destination, destinationLine, favourite, grow, header, meter, minutes, noTime, ok, palette, sample, sampleSettings, serviceNo,
   settings, type,
 } from './parts.ts'
 import type { Service } from './parts.ts'
@@ -21,7 +21,7 @@ function mini(s: Service, wide: boolean, size = 24): V3Node {
     modify(stack({ axis: 'horizontal', gap: 0 }, ...serviceNo(s, 28)), frame({ width: 62 })),
     // Stretched into the space the number and minutes leave, so a long destination ends there instead of running
     // under the minutes. Crowding and the bus after only: the deck didn't fit beside them.
-    grow(stack({ axis: 'vertical', align: 'stretch', gap: 2, fill: true }, ...destination(s, 14),
+    grow(stack({ axis: 'vertical', align: 'stretch', gap: 2, fill: true }, destinationLine(s, 14),
       stack({ axis: 'horizontal', align: 'center', justify: 'start', gap: 7 }, ...meter(s, 10), after(s, 11, 12)))),
     // Minutes right-aligned in a fixed column, so "Arr" and "14 m" end at the same edge on every row.
     modify(stack({ axis: 'horizontal', justify: 'end', align: 'center', gap: 0, fill: true }, ...minutes(s, 28, 'regular', 'm'), ...noTime(s, 24)), frame({ width: 58 })),
@@ -43,7 +43,7 @@ const single = stack({ axis: 'vertical', align: 'stretch', justify: 'center', ga
     empty: noFavourites('No favourites set', 11),
   })))
 
-const base = widget('satorusaka.sgbus.favourites', '2.4.1', 'Favourite buses', [a], {
+const base = widget('satorusaka.sgbus.favourites', '2.4.2', 'Favourite buses', [a], {
   '2x1': { root: single, padding: 'tight' },
   // Ranges (2.4.0, Haku doc 36): narrow tiles 2 to 3 wide, wide rows from 4.
   '2x2..3x8': column(6, header('none'), favourites(false, 20)),
