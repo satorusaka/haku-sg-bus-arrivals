@@ -115,6 +115,10 @@ export function destination(s: Service, size: number): V3Node[] {
   ]
 }
 
+/** The destination on a line of its own, for a column: a loop's filled line then only widens, never grows tall. */
+export const destinationLine = (s: Service, size: number): V3Node =>
+  stack({ axis: 'horizontal', align: 'center', justify: 'start', gap: 0 }, ...destination(s, size))
+
 export type RowOptions = { then?: boolean; short?: boolean; size?: number }
 /** One service on a line: number (and star), destination, crowding, minutes, and the bus after where there is room. */
 export function row(s: Service, options: RowOptions = {}): V3Node {

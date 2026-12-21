@@ -6,7 +6,7 @@
 import { icon, level, preview, rule, stack, text, when, widget } from '@haku/sdk/v3'
 import type { V3Node, V3Ref } from '@haku/sdk/v3'
 import {
-  a, after, at, column, destination, grow, header, is, list, meter, minutes, nextLabel, noTime, numbered, ok, palette, sample,
+  a, after, at, column, destinationLine, grow, header, is, list, meter, minutes, nextLabel, noTime, numbered, ok, palette, sample,
   sampleSettings, settings, type,
 } from './parts.ts'
 
@@ -28,14 +28,15 @@ function hero(deck = false, labelled = true): V3Node {
     stack({ axis: 'horizontal', align: 'center', justify: 'between', gap: 10, fill: true },
       numbered(s, 40),
       // Stretched, so a long destination gets the space left by the number and minutes and loops inside it.
-      grow(stack({ axis: 'vertical', align: 'stretch', justify: 'center', gap: 4, fill: true }, ...destination(s, 16), details)),
+      // Loop or not, load and deck stay right under the destination (destinationLine keeps a loop from growing tall).
+      grow(stack({ axis: 'vertical', align: 'stretch', justify: 'center', gap: 4, fill: true }, destinationLine(s, 16), details)),
       stack({ axis: 'vertical', align: 'end', justify: 'center', gap: 1 }, ...minutes(s, 32, 'regular'), ...noTime(s, 28), after(s, 13))),
   )
 }
 
 const board = (options: { then?: boolean } = {}) => list(a.field('later'), { ...options, empty: 'No other services' })
 
-const base = widget('satorusaka.sgbus.arrivals', '2.4.1', 'Bus arrivals', [a], {
+const base = widget('satorusaka.sgbus.arrivals', '2.4.2', 'Bus arrivals', [a], {
   // Ranges (2.4.0, Haku doc 36): every size from 4×2 up, the board showing as many services as fit.
   '4x2..8x2': column(6, header('label'), hero(false, false), rule(), board({ then: true })),
   '4x3..5x8': column(8, header(), hero(), rule(), board({ then: true })),
