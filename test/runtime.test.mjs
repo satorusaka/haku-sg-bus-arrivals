@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { boardReport } from '../adapter/board.mjs'
+import { boardReport } from '../runtime/board.mjs'
 import { arrival, routes as fixtureRoutes, services as fixtureServices, stops as fixtureStops } from './fixtures/lta.mjs'
 import { defaultRunnerLimits, runtimeDeclarationFromManifest, startRunner, v2CapabilityRegistry, v2ReportValidator, validateExtensionRelease } from './haku.mjs'
 

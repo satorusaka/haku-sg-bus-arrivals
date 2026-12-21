@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
-import { boardReport, distance, nearestStops, operating, stopLabel } from '../adapter/board.mjs'
+import { boardReport, distance, nearestStops, operating, stopLabel } from '../runtime/board.mjs'
 import { arrival, now, routes, services, stops } from './fixtures/lta.mjs'
 import { v2CapabilityRegistry, v2ReportValidator } from './haku.mjs'
 

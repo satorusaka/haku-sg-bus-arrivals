@@ -1,6 +1,6 @@
 # Plan · Singapore bus arrivals for Haku
 
-Status: built, 14 Dec 2026. Haku's side merged as [PR 292](https://github.com/satorusaka/Haku/pull/292) (adapter settings with a secret LTA key field, the household location in the adapter hello, picker order, minutes rounding). The extension (src/, adapter/, release/) follows this plan; see the README to set it up. Sections below are the original plan.
+Status: built, 14 Dec 2026. Haku's side merged as [PR 292](https://github.com/satorusaka/Haku/pull/292) (adapter settings with a secret LTA key field, the household location in the adapter hello, picker order, minutes rounding). The extension follows this plan; see the README to set it up. The separate adapter container it describes was replaced by the runtime module in 1.1.0 and removed in December 2026, when Haku dropped external adapters. Sections below are the original plan.
 
 ## Decisions (14 Dec 2026)
 
