@@ -8,12 +8,8 @@
     "link-haku": "node scripts/link-haku.mjs",
     "build": "node build-release.mjs",
     "preview": "node scripts/preview.mjs",
-    "adapter": "node adapter/server.mjs",
     "pretest": "node scripts/link-haku.mjs",
     "test": "node --test test/*.test.mjs"
-  },
-  "dependencies": {
-    "ws": "^8.18.0"
   },
   "devDependencies": {
     "esbuild": "0.28.2"

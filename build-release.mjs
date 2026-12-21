@@ -20,7 +20,7 @@ export const widgets = [
   ['src/favourites.ts', 'satorusaka.sgbus.favourites'],
 ]
 
-/** The adapter's needs, which Studio asks for when someone adds the integration. */
+/** What the module needs, which Studio asks for when someone adds the integration. */
 export const adapter = {
   household: true,
   // The integration's Settings tab (2.3.0): the key, a location to sort stops by, and the stops, which the module
@@ -33,7 +33,7 @@ export const adapter = {
 }
 
 /**
- * What the runtime module may do (ADR-041). Haku runs it in its sandbox, so a household needs no adapter container:
+ * What the runtime module may do (ADR-041). Haku runs it in its sandbox, so a household has nothing else to run:
  * Studio shows these to the Owner before install. The key goes only to LTA DataMall.
  */
 export const runtime = {

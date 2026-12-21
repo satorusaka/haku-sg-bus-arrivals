@@ -26,7 +26,7 @@ var __module = (() => {
     refresh: () => refresh
   });
 
-  // adapter/board.mjs
+  // runtime/board.mjs
   var sgt = 8 * 60 * 60 * 1e3;
   var minute = 60 * 1e3;
   function distance(a, b) {

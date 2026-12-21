@@ -34,37 +34,24 @@ Every household uses its own LTA DataMall account key. Request one at [LTA DataM
 
 The module reads each stop's arrivals every 30 seconds: 10 stops is 10 calls, about 29,000 a day, well under LTA's 10 million. Bus stops load when the connection starts and are kept for a day. Routes and services load in the background, eight pages every 30 seconds, so for the first few minutes a service LTA has no time for shows the no-estimate hourglass even outside its hours.
 
-### Or run the adapter container
-
-The adapter container still reports the same capability if you'd rather run it next to Haku. With Haku's Compose setup, see [compose.sgbus.yaml](compose.sgbus.yaml): clone this repository beside Haku's checkout, make a token, add the file to `COMPOSE_FILE`, set `HAKU_V1_PRIVATE_ADAPTER_HOSTS=sgbus`, and `docker compose up -d --build`. Then in Studio › Integrations add an external adapter at `ws://sgbus:8080/adapter` with the token, link it to Singapore bus arrivals, and enter your LTA account key. The container lists only the nearest stops: choosing stops on the Settings tab needs the runtime module.
-
-| Variable | Default | What |
-| --- | --- | --- |
-| `HAKU_ADAPTER_TOKEN` or `HAKU_ADAPTER_TOKEN_FILE` | required | The bearer token Haku presents |
-| `PORT` | 8080 | Where the adapter listens (`/adapter`, `/health`) |
-| `SGBUS_NEARBY` | 20 | How many stops to list, 1 to 50 |
-| `SGBUS_POLL_SECONDS` | 30 | How often to read arrivals, at least 20 (LTA updates every 20 s) |
-| `SGBUS_LATITUDE`, `SGBUS_LONGITUDE` | none | A location to use if Haku sends none |
-| `SGBUS_CACHE_DIR` | `/data` in Docker | Where bus stops, routes and services are kept for a day |
-
 ## Develop
 
 Haku doesn't publish its SDK to npm, so this repository uses a Haku checkout (`HAKU_DIR`, default `../Haku`) and Node 24.
 
 | Command | What |
 | --- | --- |
-| `npm install` | Installs `ws` and `esbuild` |
+| `npm install` | Installs `esbuild` |
 | `npm run preview [-- src/departures.ts]` | The v3 SDK's widget preview with the widget's own sample data, at http://127.0.0.1:5181 |
 | `npm run build` | Rebuilds `release/` and `haku-extension.json` from `src/`, with Haku's v3 CLI, and `runtime/module.mjs` |
-| `npm test` | Checks the release matches the source and Haku accepts it, the board logic, the adapter protocol, and the runtime module in Haku's own sandbox, against made-up, key-free LTA data at full size |
+| `npm test` | Checks the release matches the source and Haku accepts it, the board logic, and the runtime module in Haku's own sandbox, against made-up, key-free LTA data at full size |
 
 | Path | What |
 | --- | --- |
 | `src/capability.ts` | The capability `satorusaka.sgbus.arrivals.v1`: the stop, the soonest service (`first`), the rest (`later`) and all of them (`services`) |
 | `src/index.ts`, `src/departures.ts`, `src/favourites.ts` | The three v3 widgets' layouts; `src/parts.ts` holds what they share and the preview data |
 | `runtime/module.mjs` | The runtime module Haku runs in its sandbox; bundled into `release/runtime.js` |
+| `runtime/board.mjs` | LTA data to a stop's board |
 | `release/`, `haku-extension.json` | What Haku installs. Generated: run `npm run build` |
-| `adapter/` | The adapter: `server.mjs` (protocol), `board.mjs` (LTA data to reports), `lta.mjs` (DataMall client), `Dockerfile` |
 | `test/` | Tests and fixtures |
 | `docs/PLAN.md`, `mocks/` | The plan and the design directions |
 

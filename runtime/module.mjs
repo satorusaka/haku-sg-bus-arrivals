@@ -1,4 +1,4 @@
-// The Singapore bus arrivals runtime module: the adapter's job, run by Haku in its sandbox (ADR-041), so there is no
+// The Singapore bus arrivals runtime module: LTA DataMall's boards, read by code Haku runs in its sandbox (ADR-041), so there is no
 // container to run. The Owner adds bus stops on the integration's Settings tab: `options` answers the search there (by
 // name or code, nearest first when a location is set), and `catalog` lists the stops they added, in their order. Haku
 // calls `refresh` every 30 seconds with those stops. Built into release/runtime.js by build-release.mjs.
@@ -7,7 +7,7 @@
 // flight. Bus stops (about 11 pages of 500) load in catalog and are kept for a day. Routes (about 55 pages) are too many
 // for one call, so they load eight pages per refresh, keeping only rows for the listed stops, and are saved as they go
 // so a restart resumes.
-import { boardReport, distance, stopLabel } from '../adapter/board.mjs'
+import { boardReport, distance, stopLabel } from './board.mjs'
 
 export const capability = 'satorusaka.sgbus.arrivals.v1'
 const base = 'https://datamall2.mytransport.sg/ltaodataservice'
