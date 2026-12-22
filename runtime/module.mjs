@@ -1,7 +1,7 @@
 // The Singapore bus arrivals runtime module: LTA DataMall's boards, read by code Haku runs in its sandbox (ADR-041), so there is no
 // container to run. The Owner adds bus stops on the integration's Settings tab: `options` answers the search there (by
 // name or code, nearest first when a location is set), and `catalog` lists the stops they added, in their order. Haku
-// calls `refresh` every 30 seconds with those stops. Built into release/runtime.js by build-release.mjs.
+// calls `refresh` every 30 seconds with those stops. Built into release/runtime.js by `haku build`.
 //
 // Budgets: catalog has 2 s of CPU and refresh and options 250 ms, each with 15 s of wall time and at most 4 requests in
 // flight. Bus stops (about 11 pages of 500) load in catalog and are kept for a day. Routes (about 55 pages) are too many

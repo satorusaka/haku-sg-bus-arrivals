@@ -3,8 +3,8 @@
 // and icons in place of words (loop, last bus, no estimate, not in operation). From 2.2.0 favourite services carry a
 // gold star, and the small 2x1 and 2x2 sizes moved to the Favourite buses and Bus departures widgets.
 // The runtime module in runtime/ reports the capability in capability.ts. Build the release files with `npm run build`.
-import { icon, level, preview, rule, stack, text, when, widget } from '@haku/sdk/v3'
-import type { V3Node, V3Ref } from '@haku/sdk/v3'
+import { icon, level, preview, rule, stack, text, when, widget } from 'haku-sdk/v3'
+import type { V3Node, V3Ref } from 'haku-sdk/v3'
 import {
   a, after, at, column, destinationLine, grow, header, is, list, meter, minutes, nextLabel, noTime, numbered, ok, palette, sample,
   sampleSettings, settings, type,

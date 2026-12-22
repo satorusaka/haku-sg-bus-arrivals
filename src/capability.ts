@@ -1,5 +1,5 @@
 // The capability the runtime module reports: one bus stop's next buses, as LTA DataMall gives them. Haku registers it
-// from the release's capability file, which build-release.mjs writes from this object.
+// from the release's capability file, which `haku build` writes from this object.
 
 const instant = (nullable = false) => ({ type: 'string' as const, maxLength: 32, nullable })
 
