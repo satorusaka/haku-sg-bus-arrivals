@@ -2,8 +2,8 @@
 // header, the palette, the favourites setting and the made-up sample data. Each widget file builds its own layouts.
 import {
   among, fitList, frame, icon, input, level, listSetting, marquee, modify, padding, paint, rect, scene, setting, stack, text, value, when,
-} from '@haku/sdk/v3'
-import type { V3Node, V3Predicate, V3Ref } from '@haku/sdk/v3'
+} from 'haku-sdk/v3'
+import type { V3Node, V3Predicate, V3Ref } from 'haku-sdk/v3'
 import { arrivals } from './capability.ts'
 
 /** Every widget's one input: a stop's board. */

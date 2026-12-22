@@ -1,6 +1,6 @@
 // Favourite buses (2.2.0): only the services the Owner stars on the tile, each as a small next bus.
-import { fitList, frame, level, modify, padding, preview, stack, text, when, widget } from '@haku/sdk/v3'
-import type { V3Node } from '@haku/sdk/v3'
+import { fitList, frame, level, modify, padding, preview, stack, text, when, widget } from 'haku-sdk/v3'
+import type { V3Node } from 'haku-sdk/v3'
 import {
   a, after, column, destination, destinationLine, favourite, grow, header, meter, minutes, noTime, ok, palette, sample, sampleSettings, serviceNo,
   settings, type,

@@ -5,3 +5,4 @@ dist/
 !.env.example
 secrets/
 *.key
+settings.json

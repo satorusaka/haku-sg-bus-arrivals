@@ -22,7 +22,7 @@ Every household uses its own LTA DataMall account key. Request one at [LTA DataM
 
 ## Set it up
 
-1. **Install the extension** in Studio from `satorusaka/haku-sg-bus-arrivals`, version `2.4.2`. Studio shows what its code may do and asks you to **Install and allow**:
+1. **Install the extension** in Studio from `satorusaka/haku-sg-bus-arrivals`, version `2.4.3`. Studio shows what its code may do and asks you to **Install and allow**:
    - connects only to `datamall2.mytransport.sg`, which is also the only place your key goes;
    - uses a location you choose, if any, to sort bus stops by distance (you can switch it to approximate on the connection's page);
    - keeps up to 2 MB: the stop list and the timetable for your stops.
@@ -36,17 +36,19 @@ The module reads each stop's arrivals every 30 seconds: 10 stops is 10 calls, ab
 
 ## Develop
 
-Haku doesn't publish its SDK to npm, so this repository uses a Haku checkout (`HAKU_DIR`, default `../Haku`) and Node 24.
+Needs Node 24. `npm install` brings [haku-sdk](https://github.com/satorusaka/Haku/blob/main/docs/sdk/getting-started.md), which has everything else.
 
 | Command | What |
 | --- | --- |
-| `npm install` | Installs `esbuild` |
-| `npm run preview [-- src/departures.ts]` | The v3 SDK's widget preview with the widget's own sample data, at http://127.0.0.1:5181 |
-| `npm run build` | Rebuilds `release/` and `haku-extension.json` from `src/`, with Haku's v3 CLI, and `runtime/module.mjs` |
-| `npm test` | Checks the release matches the source and Haku accepts it, the board logic, and the runtime module in Haku's own sandbox, against made-up, key-free LTA data at full size |
+| `npm run preview` | The widgets with their own sample data, at http://127.0.0.1:5181, following your edits |
+| `npm run dev -- --settings settings.json --household 1.30,103.83,Asia/Singapore` | The module in Haku's sandbox against LTA DataMall, with your own key in `settings.json`. Git ignores that file |
+| `npm run build` | Rebuilds `release/` and `haku-extension.json` |
+| `npm test` | The board logic, and the module in Haku's sandbox against made-up, key-free LTA data at full size |
+| `npm run verify` | Checks the release matches the source, Haku accepts it and every widget fits. Needs Chrome or Chromium |
 
 | Path | What |
 | --- | --- |
+| `haku.config.ts` | The extension: its version, widgets, settings and what the module may reach |
 | `src/capability.ts` | The capability `satorusaka.sgbus.arrivals.v1`: the stop, the soonest service (`first`), the rest (`later`) and all of them (`services`) |
 | `src/index.ts`, `src/departures.ts`, `src/favourites.ts` | The three v3 widgets' layouts; `src/parts.ts` holds what they share and the preview data |
 | `runtime/module.mjs` | The runtime module Haku runs in its sandbox; bundled into `release/runtime.js` |
@@ -59,4 +61,4 @@ Data: contains information from LTA DataMall, made available under the [Singapor
 
 ## Release
 
-Bump `version` in `build-release.mjs` (and the widget's `release` in `src/index.ts` if it changed), run `npm run build` and `npm test`, commit, then publish a GitHub Release whose tag is `v<version>`. Haku lists versions from published GitHub Releases, so a bare tag isn't enough.
+Bump `version` in `haku.config.ts` (and a widget's own version if it changed), run `npm run build`, `npm test` and `npm run verify`, commit, then publish a GitHub Release whose tag is `v<version>`. Haku lists versions from published GitHub Releases, so a bare tag isn't enough.

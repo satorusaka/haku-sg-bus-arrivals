@@ -1,6 +1,6 @@
 // Bus departures (2.2.0): the board without its hero, every service in service-number order, one per line. Favourite
 // services carry a gold star and are pinned to the top in their time order.
-import { preview, widget } from '@haku/sdk/v3'
+import { preview, widget } from 'haku-sdk/v3'
 import { a, column, header, list, palette, sample, sampleSettings, settings } from './parts.ts'
 
 // In service-number order, so the looping list rarely reorders as times change; favourites still pinned on top.

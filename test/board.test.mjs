@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
+import { reportProblem } from 'haku-sdk/testing'
 import { boardReport, distance, nearestStops, operating, stopLabel } from '../runtime/board.mjs'
+import { arrivals } from '../src/capability.ts'
 import { arrival, now, routes, services, stops } from './fixtures/lta.mjs'
-import { v2CapabilityRegistry, v2ReportValidator } from './haku.mjs'
 
-const definition = JSON.parse(await readFile(new URL('../release/satorusaka.sgbus.arrivals.v1.capability.json', import.meta.url), 'utf8'))
 const names = new Map(stops.map(stop => [stop.BusStopCode, stop.Description]))
 const serviceMap = new Map(services.map(row => [`${row.ServiceNo}:${row.Direction}`, row]))
 /** Every service on a board, in order. */
@@ -73,11 +72,8 @@ test('without routes yet, services LTA leaves out are simply not listed, and an 
 })
 
 test('every report matches the capability schema', () => {
-  const registry = v2CapabilityRegistry([definition])
-  const validator = v2ReportValidator(registry[definition.name])
   for (const report of [board(), board({ routes: [] }), board({ arrival: { Services: [] } })]) {
-    const parsed = validator.safeParse(report)
-    assert.ok(parsed.success, JSON.stringify(parsed.error?.issues))
+    assert.equal(reportProblem(arrivals, report), undefined)
   }
 })
 
