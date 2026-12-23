@@ -1,11 +1,11 @@
 {
   "formatVersion": 1,
   "id": "satorusaka.sgbus",
-  "title": "Singapore bus arrivals",
-  "description": "Live arrival times for the bus stops you choose, from LTA DataMall.",
+  "title": "Singapore buses and trains",
+  "description": "Live arrival times for the bus stops you choose, and how the MRT and LRT lines are running, from LTA DataMall.",
   "icon": "directions_bus",
   "repository": "satorusaka/haku-sg-bus-arrivals",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "compatibility": {
     "serverMajor": 1
   },
@@ -26,12 +26,32 @@
     {
       "path": "release/satorusaka.sgbus.favourites.widget.json",
       "sha256": "8c38b46d57c57939e3b91bffe3d3e74488888c069c1e6329b693b9b918a12b3b"
+    },
+    {
+      "path": "release/satorusaka.sgbus.trainmap.widget.json",
+      "sha256": "074054ae260d77e2ac58d168bb1c99869846096603e6a2f22a3702cc44a7f9ec"
+    },
+    {
+      "path": "release/satorusaka.sgbus.trains.widget.json",
+      "sha256": "7c1439a63ac46f82dcb81e2795a597e85c041ece49858f66902faea21d4d647b"
+    },
+    {
+      "path": "release/satorusaka.sgbus.trainstatus.widget.json",
+      "sha256": "4fb5dd30f31b09af6452bd778ab0206d0a9344759129d0d3623823301f9eb7eb"
     }
   ],
   "capabilities": [
     {
       "path": "release/satorusaka.sgbus.arrivals.v1.capability.json",
       "sha256": "ef206e7b39f2ef02eafcd3a9f36e081c88f33ad9fd4c84030d01ae5c000f56dd"
+    },
+    {
+      "path": "release/satorusaka.sgbus.train-line.v1.capability.json",
+      "sha256": "9e1327731bcf7b6638db202aec258d36c9b4ac251d8debcb8c8e3bdb167cd012"
+    },
+    {
+      "path": "release/satorusaka.sgbus.trains.v1.capability.json",
+      "sha256": "c75412edecd2a76ab249567bd7cdfd4f137006e059557935b407b60bb60820ae"
     }
   ],
   "connection": {
@@ -68,13 +88,13 @@
   "runtime": {
     "module": {
       "path": "release/runtime.js",
-      "sha256": "d9ba749171be658a77817d593b0786f9e18bb566db498b7304cb76bdab316c93"
+      "sha256": "ad523c5935f9be7bb86e14ed3eba77d6ef97c79a7a763c7072f60fe0d284209d"
     },
     "refreshSeconds": 30,
     "network": [
       {
         "host": "datamall2.mytransport.sg",
-        "purpose": "Bus arrival times, stops and routes from LTA DataMall"
+        "purpose": "Bus arrival times, stops and routes, and train service alerts, from LTA DataMall"
       }
     ],
     "location": {

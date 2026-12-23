@@ -7,9 +7,23 @@
 // flight. Bus stops (about 11 pages of 500) load in catalog and are kept for a day. Routes (about 55 pages) are too many
 // for one call, so they load eight pages per refresh, keeping only rows for the listed stops, and are saved as they go
 // so a restart resumes.
+//
+// Trains (2.7.0): the nine MRT and LRT lines, one resource each and one for all of them, are always listed after the
+// stops. LTA answers for every line in one call, so a refresh asks once however many of them are on displays.
 import { boardReport, distance, stopLabel } from './board.mjs'
+import { lines } from './lines.ts'
+import { lineReport, readAlerts, trainsReport } from './trains.ts'
 
 export const capability = 'satorusaka.sgbus.arrivals.v1'
+const trainsCapability = 'satorusaka.sgbus.trains.v1'
+const lineCapability = 'satorusaka.sgbus.train-line.v1'
+const trainsKey = 'trains'
+const linePrefix = 'train-line.'
+const isTrain = key => key === trainsKey || key.startsWith(linePrefix)
+const trainResources = [
+  { key: trainsKey, label: 'All MRT and LRT lines', icon: 'train', capabilities: [trainsCapability] },
+  ...lines.map(line => ({ key: linePrefix + line.code, label: line.name.endsWith('LRT') ? line.name : `${line.name} Line`, icon: line.name.endsWith('LRT') ? 'tram' : 'subway', capabilities: [lineCapability] })),
+]
 const base = 'https://datamall2.mytransport.sg/ltaodataservice'
 const day = 24 * 60 * 60 * 1000
 const pageSize = 500
@@ -119,7 +133,7 @@ async function loadStops(ctx) {
 }
 
 /**
- * Lists the stops the Owner added on the Settings tab, in their order. A new connection has none. Saving the settings
+ * Lists the stops the Owner added on the Settings tab, in their order, then the trains. A new connection has no stops. Saving the settings
  * runs this again without a reconnect, so stops come and go as resources.
  */
 export async function catalog(ctx) {
@@ -135,7 +149,9 @@ export async function catalog(ctx) {
   }
   useTimetable(await ctx.store.get('timetable'))
   loading = (await ctx.store.get('loading')) ?? null
-  return chosen.map(({ stop, metres }, order) => ({ key: stop.BusStopCode, label: stopLabel(stop, metres), capabilities: [capability], order }))
+  return [
+    ...chosen.map(({ stop, metres }) => ({ key: stop.BusStopCode, label: stopLabel(stop, metres), capabilities: [capability] })), ...trainResources,
+  ].map((resource, order) => ({ ...resource, order }))
 }
 
 const away = metres => metres < 950 ? `${Math.max(10, Math.round(metres / 10) * 10)} m` : `${(metres / 1000).toFixed(1)} km`
@@ -172,11 +188,32 @@ export async function options(ctx, key, { query }) {
   }))
 }
 
+/** Every train resource asked for, from one call. Like a stop, they keep their last report through two misses. */
+async function refreshTrains(ctx, keys) {
+  const now = new Date(ctx.now())
+  const capabilityOf = key => key === trainsKey ? trainsCapability : lineCapability
+  try {
+    const troubles = readAlerts(await get(ctx, 'TrainServiceAlerts'), now)
+    failures.set(trainsKey, 0)
+    return keys.map(key => ({
+      key, capability: capabilityOf(key), value: key === trainsKey ? trainsReport(troubles, now) : lineReport(key.slice(linePrefix.length), troubles, now),
+    }))
+  } catch (error) {
+    const count = (failures.get(trainsKey) ?? 0) + 1
+    failures.set(trainsKey, count)
+    if (count === 1) ctx.log('warn', `Trains: ${error?.rejectedKey ? 'LTA DataMall turned the account key down.' : error.message}`)
+    return count >= 3 ? keys.map(key => ({ key, capability: capabilityOf(key), value: null })) : []
+  }
+}
+
 /** Each stop's board. A stop LTA can't answer for keeps its last board through two misses, then reads as unavailable. */
 export async function refresh(ctx, keys) {
   const now = new Date(ctx.now())
   const byCode = new Map(reported().map(({ stop }) => [stop.BusStopCode, stop]))
-  const reports = await pool(keys, async key => {
+  // The trains are one more request beside the stops', in the same pool.
+  const trainKeys = keys.filter(isTrain), tasks = [...keys.filter(key => !isTrain(key)), ...(trainKeys.length ? [trainsKey] : [])]
+  const reports = await pool(tasks, async key => {
+    if (key === trainsKey) return refreshTrains(ctx, trainKeys)
     const stop = byCode.get(key)
     if (!stop) return { key, capability, value: null }
     try {
@@ -191,7 +228,7 @@ export async function refresh(ctx, keys) {
     }
   })
   await loadTimetable(ctx).catch(error => ctx.log('warn', `Timetable: ${error.message}`))
-  return reports.filter(Boolean)
+  return reports.flat().filter(Boolean)
 }
 
 /**
