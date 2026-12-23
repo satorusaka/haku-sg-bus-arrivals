@@ -8,7 +8,7 @@ export default defineExtension({
   id: 'satorusaka.sgbus',
   title: 'Singapore bus arrivals',
   repository: 'satorusaka/haku-sg-bus-arrivals',
-  version: '2.4.3',
+  version: '2.5.0',
   widgets: [arrivalsWidget, departuresWidget, favouritesWidget],
   capabilities: [arrivals],
   // The integration's Settings tab (2.3.0): the key, a location to sort stops by, and the stops, which the module
