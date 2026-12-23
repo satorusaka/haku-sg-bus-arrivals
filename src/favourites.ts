@@ -1,6 +1,6 @@
 // Favourite buses (2.2.0): only the services the Owner stars on the tile, each as a small next bus.
-import { fitList, frame, level, modify, padding, preview, stack, text, when, widget } from 'haku-sdk/v3'
-import type { V3Node } from 'haku-sdk/v3'
+import { fitList, frame, level, modify, padding, preview, stack, text, when, widget } from 'haku-sdk/widgets'
+import type { WidgetNode } from 'haku-sdk/widgets'
 import {
   a, after, column, destination, destinationLine, favourite, grow, header, meter, minutes, noTime, ok, palette, sample, sampleSettings, serviceNo,
   settings, type,
@@ -11,7 +11,7 @@ const services = a.field('services')
 const noFavourites = (words: string, size = 13) => level(text(words, 'label', { ...type(size), lines: 3 }), 'tertiary')
 
 /** One favourite: number and minutes, then where it goes with its crowding (two lines), or all on one wide line. */
-function mini(s: Service, wide: boolean, size = 24): V3Node {
+function mini(s: Service, wide: boolean, size = 24): WidgetNode {
   if (!wide) {
     return stack({ axis: 'vertical', align: 'stretch', gap: 2 },
       stack({ axis: 'horizontal', align: 'baseline', justify: 'between', gap: 8, fill: true }, ...serviceNo(s, size), ...minutes(s, size, 'regular', 'm'), ...noTime(s, size - 4)),
@@ -43,7 +43,7 @@ const single = stack({ axis: 'vertical', align: 'stretch', justify: 'center', ga
     empty: noFavourites('No favourites set', 11),
   })))
 
-const base = widget('satorusaka.sgbus.favourites', '2.4.2', 'Favourite buses', [a], {
+const base = widget('satorusaka.sgbus.favourites', '2.5.0', 'Favourite buses', [a], {
   '2x1': { root: single, padding: 'tight' },
   // Ranges (2.4.0, Haku doc 36): narrow tiles 2 to 3 wide, wide rows from 4.
   '2x2..3x8': column(6, header('none'), favourites(false, 20)),

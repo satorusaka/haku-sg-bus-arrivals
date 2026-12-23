@@ -15,7 +15,7 @@
   },
   "devDependencies": {
     "@types/node": "22.20.1",
-    "haku-sdk": "https://github.com/satorusaka/Haku/releases/download/haku-sdk-v0.1.0/haku-sdk-0.1.0.tgz",
+    "haku-sdk": "0.2.0",
     "typescript": "5.9.3"
   }
 }
