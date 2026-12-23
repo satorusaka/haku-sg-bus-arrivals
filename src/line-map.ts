@@ -6,7 +6,7 @@ import { lines } from '../runtime/lines.ts'
 import { lineReport, readAlerts } from '../runtime/trains.ts'
 import { trainLineMap } from './capability.ts'
 import { loopMap, rail, straightMap } from './line-shapes.ts'
-import { badge, chip, has, hazard, help, is, isNot, lacks, lead, paintOf, palette, row, sampleAlerts, sampleNow, secondary, spread, tertiary, wide, words } from './train-parts.ts'
+import { badge, chip, has, help, is, isNot, lacks, layers, lead, paintOf, palette, row, sampleAlerts, sampleNow, secondary, spread, tertiary, wide, words } from './train-parts.ts'
 
 const t = input('line', trainLineMap.name)
 const f = (name: string) => t.field(name)
@@ -31,7 +31,7 @@ const stretch = (size: number) => when(marquee(words(f('stretch'), size, 'medium
 /** The affected stretch alone, end to end, or the whole line in its colour. */
 const thread = (code: string | null) => modify(scene([14, 74], code
   ? [line(7, 10, 7, 64, 5, paintOf(code)), ...[10, 64].flatMap(y => [circle([7, y], 6.5, paintOf(code)), circle([7, y], 3.4, 'tile')])]
-  : [...hazard(5).map(([paint, width, style]) => line(7, 10, 7, 64, width, paint, { cap: 'butt', ...style })), ...[10, 64].flatMap(y => [circle([7, y], 7, 'black'), circle([7, y], 6, 'warning'), circle([7, y], 2.8, 'black')])],
+  : [...layers.flatMap(({ paint, edge }) => [line(7, 10, 7, 64, 5 + edge * 2, paint), ...[10, 64].map(y => circle([7, y], 6 + edge, paint))]), ...[10, 64].map(y => circle([7, y], 2.8, 'black'))],
 { equivalent: code ? 'Whole line' : 'Affected stretch' }), frame({ width: 14, height: 74 }))
 const ends = (from: WidgetNode, middle: WidgetNode, to: WidgetNode) => lead(10, from, middle, to)
 

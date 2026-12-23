@@ -1,5 +1,5 @@
 // Pieces the train widgets share: line badges, LTA's warning yellow, signs and chips, and the made-up sample alerts.
-import { circle, environment, frame, icon, level, line, modify, rect, scene, sceneText, select, stack, text, when } from 'haku-sdk/widgets'
+import { circle, frame, icon, level, line, modify, rect, scene, sceneText, stack, text, when } from 'haku-sdk/widgets'
 import type { WidgetNode, WidgetRef } from 'haku-sdk/widgets'
 import { lines } from '../runtime/lines.ts'
 
@@ -62,11 +62,11 @@ export const help = (bus: WidgetRef, shuttle: WidgetRef, size = 12): WidgetNode[
 ]
 
 /**
- * The affected stretch, drawn bottom up as [paint, width, style]: a yellow band with a thin dark edge. In the dark theme
- * the yellow is dashed, like hazard tape (Jimmy's picks, 24 Dec 2026).
+ * The affected stretch is one yellow shape with a thin dark edge round all of it (Jimmy, 24 Dec 2026), in both themes: the
+ * whole stretch, track and stations, is drawn in the dark colour first and then again, narrower, in yellow.
  */
-export const hazard = (width: number): [string, number, { dash?: NonNullable<Parameters<typeof line>[6]>['dash'] }][] =>
-  [['black', width + 2, {}], ['warning', width, { dash: [select(environment('dark'), width * 0.66, 9999), width * 0.5] }]]
+export const layers = [{ paint: 'black', edge: 1 }, { paint: 'warning', edge: 0 }] as const
+export type Layer = typeof layers[number]
 /** How strongly the unaffected part of a line shows while another part has trouble. */
 export const dimmed = 0.4
 

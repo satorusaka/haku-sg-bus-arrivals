@@ -6,7 +6,8 @@ import {
 } from 'haku-sdk/widgets'
 import type { WidgetNode, WidgetRef, WidgetSceneMark, WidgetSceneNumber, WidgetScenePaint } from 'haku-sdk/widgets'
 import { drawn, lineByCode, markAt, track } from '../runtime/lines.ts'
-import { dimmed, hazard, paintOf } from './train-parts.ts'
+import { dimmed, layers, paintOf } from './train-parts.ts'
+import type { Layer } from './train-parts.ts'
 import type { trainLineMap } from './capability.ts'
 
 type Field = (name: keyof typeof trainLineMap.report.properties | `marks.${string}` | `spans.${string}`) => WidgetRef
@@ -36,13 +37,17 @@ const edge = 7
 export function straightMap(code: string, f: Field): WidgetNode {
   const l = lineByCode(code)!, count = track(l).length, branch = code === 'EWL', paint = paintOf(code)
   const r = count > 30 ? 3 : 4, y = branch ? 9 : 8, height = branch ? 34 : 16, right = sub(sceneSize.width, edge)
-  const x = (i: WidgetSceneNumber) => add(edge, mul(i, div(sub(sceneSize.width, edge * 2), count - 1)))
-  /** One affected stretch, from one position on the track to another (-1 for none): the band, its stations, and larger ones at the ends. */
-  const affected = (from: WidgetRef, to: WidgetRef, most: number) => group([
-    ...hazard(4).map(([paint, width, style]) => line(x(from), y, x(to), y, width, paint, { cap: 'butt', ...style })),
-    repeat({ count: add(sub(to, from), 1), max: most }, i => stop([x(add(from, i)), y], r)),
-    stop([x(from), y], r, 1.2), stop([x(to), y], r, 1.2),
-  ], { opacity: select(compare('gte', from, 0), 1, 0) })
+  const step = div(sub(sceneSize.width, edge * 2), count - 1), x = (i: WidgetSceneNumber) => add(edge, mul(i, step))
+  /** One affected stretch, from one position on the track to another (-1 for none): its track, its stations, and larger ones at the ends. */
+  const affected = (layer: Layer, from: WidgetRef, to: WidgetRef) => {
+    const { paint, edge } = layer, length = mul(sub(to, from), step)
+    // Stations as the dashes of one line, each of no length with round ends: a repeat would cost far more.
+    const dots = (size: number, paint: string) => line(0, 0, length, 0, round(size), paint, { cap: 'round', dash: [0.01, step] })
+    return group([
+      line(0, 0, length, 0, 4 + edge * 2, paint, { cap: 'butt' }), dots((r + 1.4 + edge) * 2, paint), ...(edge ? [] : [dots(r, 'black')]),
+      stop(layer, [0, 0], r, 1.2), stop(layer, [length, 0], r, 1.2),
+    ], { opacity: select(compare('gte', from, 0), 1, 0), transforms: [transform('translate', x(from), y)] })
+  }
 
   // The Changi branch leaves at Tanah Merah, the fourth station from the right.
   /** A place that is `share` of the width, moved by `by`: x() worked out, so expressions stay shallow. */
@@ -50,32 +55,35 @@ export function straightMap(code: string, f: Field): WidgetNode {
   const low = height - 8, at = (count - 4) / (count - 1), fork = across(at, edge - edge * 2 * at), foot = across(at, edge - edge * 2 * at + 15)
   const bend = across(at, edge - edge * 2 * at + 7.5)
   const middle = across((at + 1) / 2, (15 - edge * 2 * at) / 2)
-  const branchTrack: [WidgetRef, WidgetSceneMark['type'], (stroke: number, paint: string, style?: object) => WidgetSceneMark][] = branch ? [
-    [markOf(f, 'e', 0), 'path', (stroke, paint, style) => path([['M', fork, y], ['C', bend, y, bend, low, foot, low], ['L', middle, low]], { stroke, paint, cap: 'butt', join: 'round', ...style })],
-    [markOf(f, 'e', 1), 'line', (stroke, paint, style) => line(middle, low, right, low, stroke, paint, { cap: 'butt', ...style })],
+  const branchTrack: [WidgetRef, (stroke: number, paint: string) => WidgetSceneMark][] = branch ? [
+    [markOf(f, 'e', 0), (stroke, paint) => path([['M', fork, y], ['C', bend, y, bend, low, foot, low], ['L', middle, low]], { stroke, paint, cap: 'butt', join: 'round' })],
+    [markOf(f, 'e', 1), (stroke, paint) => line(middle, low, right, low, stroke, paint, { cap: 'butt' })],
   ] : []
   const branchStops: [WidgetRef, WidgetSceneNumber][] = branch ? [[markOf(f, 's', 0), middle], [markOf(f, 's', 1), right]] : []
 
   return modify(scene('fill', [
     group([
-      ...branchTrack.map(([, , draw]) => draw(3.6, paint)),
+      ...branchTrack.map(([, draw]) => draw(3.6, paint)),
       line(edge, y, right, y, 3.6, paint, { cap: 'butt' }),
       repeat(count, i => circle([x(i), y], r, paint)), repeat(count, i => circle([x(i), y], r * 0.5, 'tile')),
       ...branchStops.flatMap(([, at]) => [circle([at, low], r, paint), circle([at, low], r * 0.5, 'tile')]),
     ], { opacity: quiet(f) }),
-    ...branchTrack.map(([on, , draw]) => group(hazard(4).map(([paint, width, style]) => draw(width, paint, style)), { opacity: on })),
-    affected(f('spans.a0'), f('spans.a1'), count), affected(f('spans.b0'), f('spans.b1'), Math.ceil(count / 2)),
-    ...branchStops.map(([on, at]) => stop([at, low], r, on)),
+    ...layers.flatMap(layer => [
+      ...branchTrack.map(([on, draw]) => group([draw(4 + layer.edge * 2, layer.paint)], { opacity: on })),
+      affected(layer, f('spans.a0'), f('spans.a1')), affected(layer, f('spans.b0'), f('spans.b1')),
+      ...branchStops.map(([on, at]) => stop(layer, [at, low], r, on)),
+    ]),
   ], { equivalent: f('stations'), paints: stopPaint(r) }), frame({ width: 'fill', height }))
 }
 
 /** An affected station at its size from the report: 0 while it is fine, larger where the stretch ends. */
-const stop = ([x, y]: [WidgetSceneNumber, WidgetSceneNumber], r: number, size: WidgetSceneNumber = 1): WidgetSceneMark =>
-  group([circle([0, 0], r + 2.4, 'stop')], { transforms: [...(size === 1 ? [] : [scale(size)]), transform('translate', x, y)] })
-/** The sign on such a station, a black dot and rim on yellow, as one paint: three circles each would outgrow a release. */
+const stop = ({ edge }: Layer, [x, y]: [WidgetSceneNumber, WidgetSceneNumber], r: number, size: WidgetSceneNumber = 1): WidgetSceneMark =>
+  edge ? circle([x, y], typeof size === 'number' ? round((r + 1.4) * size + edge) : mul(size, round(r + 1.4 + edge)), 'black')
+    : group([circle([0, 0], round(r + 1.4), 'stop')], { transforms: [...(size === 1 ? [] : [scale(size)]), transform('translate', x, y)] })
+/** Yellow with a black dot in the middle, as one paint: two circles each would outgrow a release. */
 const stopPaint = (r: number): Record<string, WidgetScenePaint> => {
-  const whole = r + 2.4, dot = r * 0.5 / whole, rim = (r + 1.4) / whole
-  return { stop: { type: 'radial', center: [0, 0], radius: whole, stops: [[0, 'black'], [dot - 0.02, 'black'], [dot + 0.02, 'warning'], [rim - 0.02, 'warning'], [rim + 0.02, 'black'], [1, 'black']] } }
+  const whole = round(r + 1.4), dot = Math.round(r * 50 / whole) / 100
+  return { stop: { type: 'radial', center: [0, 0], radius: whole, stops: [[0, 'black'], [+(dot - 0.02).toFixed(2), 'black'], [+(dot + 0.02).toFixed(2), 'warning'], [1, 'warning']] } }
 }
 
 // ── Lines drawn by hand ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -214,6 +222,9 @@ function labels(code: string, shape: Shape, width: number, height: number): Labe
   return loops ? [...codes, { text: 'West', at: [width / 4, height / 2], size: 13 }, { text: 'East', at: [width * 0.75, height / 2], size: 13 }] : codes
 }
 
+/** Without the moves to where the path already is, so the release stays small. */
+const joined = (list: PathCommand[]) => list.filter((command, i) => !(command[0] === 'M' && i && String(list[i - 1]!.slice(-2)) === String(command.slice(-2))))
+
 /** A line drawn by hand, in a drawing of this size that scales to its box. */
 export function loopMap(code: string, f: Field, width: number, height: number, options: { r?: number; named?: boolean } = {}): WidgetNode {
   const l = lineByCode(code)!, shape = shapeOf(code, width, height), { stations, edges } = drawn(l), r = options.r ?? 4, paint = paintOf(code)
@@ -227,13 +238,15 @@ export function loopMap(code: string, f: Field, width: number, height: number, o
   const mark = (station: string) => markOf(f, 's', stations.indexOf(station))
   return modify(scene([width, height], [
     group([
-      path(edges.flatMap(pair => commands(points(pair))), { stroke: 3.6, paint, cap: 'round', join: 'round' }),
+      path(joined(edges.flatMap(pair => commands(points(pair)))), { stroke: 3.6, paint, cap: 'round', join: 'round' }),
       // Stations as dots of one path each: a line of no length with round ends.
       ...([[r, paint], [r * 0.5, 'tile']] as const).map(([radius, paint]) =>
         path(stations.flatMap(station => [['M', ...place(station)], ['L', ...place(station)]] as ['M' | 'L', number, number][]), { stroke: radius * 2, paint, cap: 'round' })),
     ], { opacity: quiet(f) }),
-    ...edges.map((pair, i) => group(hazard(4).map(([paint, width, style]) => path(commands(points(pair)), { stroke: width, paint, ...style })), { opacity: markOf(f, 'e', i) })),
-    ...stations.map(station => stop(place(station), r, mark(station))),
+    // Track meets only under a station, so its two layers can sit together between the stations' two.
+    ...stations.map(station => stop(layers[0], place(station), r, mark(station))),
+    ...edges.map((pair, i) => group(layers.map(({ paint, edge }) => path(commands(points(pair)), { stroke: 4 + edge * 2, paint })), { opacity: markOf(f, 'e', i) })),
+    ...stations.map(station => stop(layers[1], place(station), r, mark(station))),
     ...(options.named ? labels(code, shape, width, height) : []).flatMap(label => {
       const words = (paint: string, weight?: 'medium' | 'semibold') => sceneText([round(label.at[0]), round(label.at[1])], label.text, label.size, paint, { ...(label.anchor ? { anchor: label.anchor } : {}), ...(weight ? { weight } : {}) })
       if (!label.code) return [words('ink', 'medium')]
@@ -250,19 +263,20 @@ export function rail(code: string, f: Field, item: Readonly<Record<string, Widge
   const height = 27, x = 8, m = height / 2, bx = 26, branch = code === 'EWL', width = branch ? 34 : 16, paint = paintOf(code)
   const shown = (field: string, equals: number) => select(compare('eq', item[field]!, equals), 1, 0)
   const plain = (field: string, ...marks: WidgetSceneMark[]) => group(marks, { opacity: select(compare('gte', item[field]!, 1), 1, 0) })
+  // What is affected, in the order it is drawn: under the station, its track, over the station.
   const seg = (field: string, x: number, y1: number, y2: number) => ({
-    plain: plain(field, line(x, y1, x, y2, 5, paint, { cap: 'butt' })),
-    bad: group(hazard(5).map(([paint, width, style]) => line(x, y1, x, y2, width, paint, { cap: 'butt', ...style })), { opacity: shown(field, 2) }),
+    plain: line(x, y1, x, y2, select(compare('gte', item[field]!, 1), 5, 0), paint, { cap: 'butt' }),
+    bad: [[], [group(layers.map(({ paint, edge }) => line(x, y1, x, y2, 5 + edge * 2, paint, { cap: 'butt' })), { opacity: shown(field, 2) })], []],
   })
   const dot = (field: string, x: number) => ({
     plain: plain(field, circle([x, m], 6.5, paint), circle([x, m], 3.4, 'tile')),
-    bad: group([circle([x, m], 7.5, 'black'), circle([x, m], 6.5, 'warning'), circle([x, m], 3, 'black')], { opacity: shown(field, 2) }),
+    bad: [[circle([x, m], select(compare('eq', item[field]!, 2), 7.5, 0), 'black')], [], [group([circle([x, m], 6.5, 'warning'), circle([x, m], 3, 'black')], { opacity: shown(field, 2) })]],
   })
-  const curve = (stroke: number, paint: string, style: object = {}) => path([['M', x, m], ['C', x + 12, m, bx, m + 4, bx, height]], { stroke, paint, cap: 'butt', ...style })
+  const curve = (stroke: number, paint: string) => path([['M', x, m], ['C', x + 12, m, bx, m + 4, bx, height]], { stroke, paint, cap: 'butt' })
   const parts = [
-    ...(branch ? [{ plain: plain('fork', curve(5, paint)), bad: group(hazard(5).map(([paint, width, style]) => curve(width, paint, style)), { opacity: shown('fork', 2) }) },
+    ...(branch ? [{ plain: plain('fork', curve(5, paint)), bad: [[], [group(layers.map(({ paint, edge }) => curve(5 + edge * 2, paint)), { opacity: shown('fork', 2) })], []] },
       seg('branchUp', bx, 0, m), seg('branchDown', bx, m, height), dot('branchDot', bx)] : []),
     seg('up', x, 0, m), seg('down', x, m, height), dot('dot', x),
   ]
-  return modify(scene([width, height], [group(parts.map(part => part.plain), { opacity: quiet(f) }), ...parts.map(part => part.bad)], { equivalent: item.name! }), frame({ width, height }))
+  return modify(scene([width, height], [group(parts.map(part => part.plain), { opacity: quiet(f) }), ...[0, 1, 2].flatMap(level => parts.flatMap(part => part.bad[level]!))], { equivalent: item.name! }), frame({ width, height }))
 }
