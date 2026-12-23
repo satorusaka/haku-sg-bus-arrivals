@@ -12,12 +12,23 @@ import type { trainLineMap } from './capability.ts'
 type Field = (name: keyof typeof trainLineMap.report.properties | `marks.${string}` | `spans.${string}`) => WidgetRef
 const markOf = (f: Field, kind: 's' | 'e', i: number) => f(`marks.${markAt(kind, i).join('.')}`)
 type Point = [number, number]
-type Shape = { at: Record<string, Point>; edges: Record<string, Point[]> }
+/** Where a track goes next: straight to a point, or along a curve by its two control points and its end. */
+type Part = Point | [Point, Point, Point]
+type Track = [Point, ...Part[]]
+type PathCommand = Parameters<typeof path>[0][number]
+type Shape = { at: Record<string, Point>; edges: Record<string, Track> }
 const round = (value: number) => Math.round(value * 10) / 10
 const range = (from: number, to: number, skip: number[] = []) => Array.from({ length: to - from + 1 }, (_, i) => from + i).filter(n => !skip.includes(n))
 const both = (a: string, b: string) => `${a}-${b}`
 /** Full strength while all is normal; the rest of the line steps back while a stretch has trouble. */
 const quiet = (f: Field) => select(f('located'), dimmed, 1)
+
+/** Part of a circle as curves, a quarter turn at most each. */
+function arcOf(cx: number, cy: number, r: number, from: number, to: number): Part[] {
+  const count = Math.max(1, Math.ceil(Math.abs(to - from) / (Math.PI / 2) - 1e-6)), turn = (to - from) / count, reach = r * 4 / 3 * Math.tan(turn / 4)
+  const on = (a: number, out: number): Point => [cx + r * Math.cos(a) - out * Math.sin(a), cy + r * Math.sin(a) + out * Math.cos(a)]
+  return Array.from({ length: count }, (_, i): Part => { const a = from + turn * i, b = a + turn; return [on(a, reach), on(b, -reach), on(b, 0)] })
+}
 
 // ── Straight lines ──────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -36,10 +47,11 @@ export function straightMap(code: string, f: Field): WidgetNode {
   // The Changi branch leaves at Tanah Merah, the fourth station from the right.
   /** A place that is `share` of the width, moved by `by`: x() worked out, so expressions stay shallow. */
   const across = (share: number, by: number) => add(mul(sceneSize.width, share), by)
-  const low = height - 8, at = (count - 4) / (count - 1), fork = across(at, edge - edge * 2 * at), foot = across(at, edge - edge * 2 * at + 13)
-  const middle = across((at + 1) / 2, (13 - edge * 2 * at) / 2)
+  const low = height - 8, at = (count - 4) / (count - 1), fork = across(at, edge - edge * 2 * at), foot = across(at, edge - edge * 2 * at + 15)
+  const bend = across(at, edge - edge * 2 * at + 7.5)
+  const middle = across((at + 1) / 2, (15 - edge * 2 * at) / 2)
   const branchTrack: [WidgetRef, WidgetSceneMark['type'], (stroke: number, paint: string, style?: object) => WidgetSceneMark][] = branch ? [
-    [markOf(f, 'e', 0), 'path', (stroke, paint, style) => path([['M', fork, y], ['L', foot, low], ['L', middle, low]], { stroke, paint, cap: 'butt', join: 'round', ...style })],
+    [markOf(f, 'e', 0), 'path', (stroke, paint, style) => path([['M', fork, y], ['C', bend, y, bend, low, foot, low], ['L', middle, low]], { stroke, paint, cap: 'butt', join: 'round', ...style })],
     [markOf(f, 'e', 1), 'line', (stroke, paint, style) => line(middle, low, right, low, stroke, paint, { cap: 'butt', ...style })],
   ] : []
   const branchStops: [WidgetRef, WidgetSceneNumber][] = branch ? [[markOf(f, 's', 0), middle], [markOf(f, 's', 1), right]] : []
@@ -68,32 +80,48 @@ const stopPaint = (r: number): Record<string, WidgetScenePaint> => {
 
 // ── Lines drawn by hand ─────────────────────────────────────────────────────────────────────────────────────────────
 
+type Curve = { at: (part: number) => Point; between: (from: number, to: number) => Part[] }
 /** Puts stations evenly along a curve, 0 to 1, with the track between them. */
-function chain(shape: Shape, codes: string[], curve: (at: number) => Point, closed = false) {
+function chain(shape: Shape, codes: string[], curve: Curve, closed = false) {
   const parts = closed ? codes.length : codes.length - 1
-  codes.forEach((code, i) => { shape.at[code] ??= curve(i / parts) })
-  for (let i = 0; i < parts; i++) {
-    shape.edges[both(codes[i]!, codes[(i + 1) % codes.length]!)] = Array.from({ length: 7 }, (_, k) => curve((i + k / 6) / parts))
-  }
+  codes.forEach((code, i) => { shape.at[code] ??= curve.at(i / parts) })
+  for (let i = 0; i < parts; i++) shape.edges[both(codes[i]!, codes[(i + 1) % codes.length]!)] = [curve.at(i / parts), ...curve.between(i / parts, (i + 1) / parts)]
 }
 
 /** A racetrack in a box, going round from the middle of its left or right end; a circle in a box taller than wide. */
-function racetrack(x: number, top: number, width: number, room: number, start: 'left' | 'right', clockwise: boolean) {
+function racetrack(x: number, top: number, width: number, room: number, start: 'left' | 'right', clockwise: boolean): Curve {
   const height = Math.min(room, width), y = top + (room - height) / 2
-  const r = height / 2, straight = width - height, arc = Math.PI * r, whole = 2 * (straight + arc)
-  /** Clockwise from the middle of the right end. */
+  const r = height / 2, straight = width - height, half = Math.PI * r, whole = 2 * (straight + half)
+  // Clockwise from the right end's top: round the right end, back along the bottom, round the left end, along the top.
+  const ends = [half, half + straight, half * 2 + straight, whole]
+  const turned = (cx: number, from: number, s: number): Point => [cx + r * Math.cos(from + s / r), y + r + r * Math.sin(from + s / r)]
+  const right = x + width - r, left = x + r
+  const wrap = (distance: number) => ((distance % whole) + whole) % whole
   const at = (distance: number): Point => {
-    let s = ((distance % whole) + whole) % whole
-    const turn = (cx: number, from: number): Point => [cx + r * Math.cos(from + s / r), y + r + r * Math.sin(from + s / r)]
-    if (s <= arc / 2) return turn(x + width - r, 0)
-    if ((s -= arc / 2) <= straight) return [x + width - r - s, y + height]
-    if ((s -= straight) <= arc) return turn(x + r, Math.PI / 2)
-    if ((s -= arc) <= straight) return [x + r + s, y]
-    s -= straight
-    return turn(x + width - r, Math.PI * 1.5)
+    const s = wrap(distance)
+    if (s <= ends[0]!) return turned(right, -Math.PI / 2, s)
+    if (s <= ends[1]!) return [right - (s - ends[0]!), y + height]
+    if (s <= ends[2]!) return turned(left, Math.PI / 2, s - ends[1]!)
+    return [left + (s - ends[2]!), y]
   }
-  return (part: number) => at((start === 'left' ? whole / 2 : 0) + (clockwise ? part : -part) * whole)
+  /** From one distance to a later one, a part for each end and side it runs along. */
+  const forward = (from: number, to: number): Part[] => {
+    const parts: Part[] = []
+    for (let s = from; to - s > 1e-6;) {
+      const here = wrap(s + 1e-7), i = ends.findIndex(end => here < end), step = Math.min(to - s, ends[i]! - wrap(s + 1e-7) + 1e-7), next = s + step
+      const turn = (cx: number, base: number, begin: number) => { const a = base + (here - begin) / r; return arcOf(cx, y + r, r, a, a + step / r) }
+      parts.push(...(i === 0 ? turn(right, -Math.PI / 2, 0) : i === 2 ? turn(left, Math.PI / 2, ends[1]!) : [at(next)]))
+      s = next
+    }
+    return parts
+  }
+  const first = half / 2 + (start === 'left' ? whole / 2 : 0)
+  if (clockwise) return { at: part => at(first + part * whole), between: (from, to) => forward(first + from * whole, first + to * whole) }
+  // The other way round is the same track turned upside down.
+  const flip = ([px, py]: Point): Point => [px, y * 2 + height - py]
+  return { at: part => flip(at(first + part * whole)), between: (from, to) => forward(first + from * whole, first + to * whole).map(part => isCurve(part) ? part.map(flip) as Part : flip(part)) }
 }
+const isCurve = (part: Part): part is [Point, Point, Point] => Array.isArray(part[0])
 
 const circleCodes = (numbers: number[]) => numbers.map(n => `CC${n}`)
 /** Where the network map puts Circle's stations, in its own pixels: a ring round (848, 785) of radius 307, and Dhoby Ghaut's branch. */
@@ -114,17 +142,14 @@ function circleRing(width: number, height: number): Shape {
     let to = angle(next)
     if (to > from) to -= 2 * Math.PI
     shape.at[`CC${n}`] = on(from)
-    shape.edges[both(`CC${n}`, `CC${next}`)] = range(0, 6).map(k => on(from + (to - from) * k / 6))
+    shape.edges[both(`CC${n}`, `CC${next}`)] = [on(from), ...arcOf(cx, cy, r, from, to)]
   })
   for (const n of [1, 2, 3]) shape.at[`CC${n}`] = place(n)
   const [one, two, three, four] = [1, 2, 3, 4].map(n => shape.at[`CC${n}`]!) as [Point, Point, Point, Point]
   shape.edges[both('CC1', 'CC2')] = [one, two]
   shape.edges[both('CC2', 'CC3')] = [two, three]
   const [out, into]: Point[] = [[three[0] + 12, three[1] + 12], [four[0] - 14, four[1] + 13]]
-  shape.edges[both('CC3', 'CC4')] = range(0, 10).map(k => {
-    const u = k / 10, v = 1 - u
-    return [0, 1].map(i => v ** 3 * three[i]! + 3 * v * v * u * out![i]! + 3 * v * u * u * into![i]! + u ** 3 * four[i]!) as Point
-  })
+  shape.edges[both('CC3', 'CC4')] = [three, [out!, into!, four]]
   return shape
 }
 function circleDoors(width: number, height: number): Shape {
@@ -136,22 +161,19 @@ function circleDoors(width: number, height: number): Shape {
   shape.at.CC28 = [x0, height / 2]
   shape.at.CC11 = [x1, height / 2]
   const run = (codes: string[]) => codes.slice(1).forEach((code, i) => { shape.edges[both(codes[i]!, code)] = [shape.at[codes[i]!]!, shape.at[code]!] })
-  /** From the top or bottom edge round a corner to a side. */
-  const bend = (ex: number, ey: number, sx: number, sy: number) => range(0, 6).map((k): Point => {
-    const a = Math.PI / 2 * k / 6
-    return [ex - sx * corner + sx * corner * Math.sin(a), ey - sy * corner + sy * corner * Math.cos(a)]
-  })
-  run(circleCodes(top)); run(circleCodes(bottom))
-  const side = (a: number, b: number, curve: Point[]) => {
-    const from = shape.at[`CC${a}`]!, to = shape.at[`CC${b}`]!
-    shape.edges[both(`CC${a}`, `CC${b}`)] = [from, ...curve, to]
+  /** From a station on the top or bottom edge round a corner to a side: which corner, as -1 or 1 across and down. */
+  const side = (a: number, b: number, across: number, down: number) => {
+    const cx = across > 0 ? x1 - corner : x0 + corner, cy = down > 0 ? y1 - corner : y0 + corner
+    shape.edges[both(`CC${a}`, `CC${b}`)] = [shape.at[`CC${a}`]!, [cx, cy + down * corner], ...arcOf(cx, cy, corner, down * Math.PI / 2, across > 0 ? 0 : down * Math.PI), shape.at[`CC${b}`]!]
   }
-  side(10, 11, bend(x1, y1, 1, 1)); side(11, 12, bend(x1, y0, 1, -1).reverse()); side(27, 28, bend(x0, y0, -1, -1)); side(28, 29, bend(x0, y1, -1, 1).reverse())
+  run(circleCodes(top)); run(circleCodes(bottom))
+  side(10, 11, 1, 1); side(12, 11, 1, -1); side(27, 28, -1, -1); side(29, 28, -1, 1)
   // Dhoby Ghaut's branch runs inside the loop and joins at Promenade.
   const [join] = shape.at.CC4!, step = span / 12, by = y0 + (y1 - y0) * 0.56
   for (const n of [1, 2, 3]) shape.at[`CC${n}`] = [join - step * (4 - n), by]
   run(circleCodes([1, 2, 3]))
-  shape.edges[both('CC3', 'CC4')] = [shape.at.CC3!, ...range(0, 7).map((k): Point => [join - step * 0.62 * (1 - k / 7), by + (y1 - by) * (1 - Math.cos(Math.PI * k / 7)) / 2])]
+  const away = join - step * 0.62, reach = step * 0.3
+  shape.edges[both('CC3', 'CC4')] = [shape.at.CC3!, [away, by], [[away + reach, by], [join - reach, y1], [join, y1]]]
   return shape
 }
 
@@ -160,7 +182,7 @@ function shapeOf(code: string, width: number, height: number): Shape {
   const shape: Shape = { at: {}, edges: {} }, tall = height - 14, numbered = (prefix: string, numbers: number[]) => numbers.map(n => prefix + n)
   if (code === 'BPL') {
     const stem = width * 0.38
-    chain(shape, numbered('BP', range(1, 6)), at => [7 + stem * at, height / 2])
+    chain(shape, numbered('BP', range(1, 6)), { at: at => [7 + stem * at, height / 2], between: (_, to) => [[7 + stem * to, height / 2]] })
     chain(shape, numbered('BP', range(6, 13)), racetrack(7 + stem, 7, width - 14 - stem, tall, 'left', true), true)
     return shape
   }
@@ -192,20 +214,15 @@ function labels(code: string, shape: Shape, width: number, height: number): Labe
   return loops ? [...codes, { text: 'West', at: [width / 4, height / 2], size: 13 }, { text: 'East', at: [width * 0.75, height / 2], size: 13 }] : codes
 }
 
-/** Leaves out the points a track doesn't bend at, so the release stays small. */
-function simpler(list: Point[]): Point[] {
-  if (list.length < 3) return list
-  const [[x0, y0], [x1, y1]] = [list[0]!, list.at(-1)!], length = Math.hypot(x1 - x0, y1 - y0) || 1
-  const off = list.map(([x, y]) => Math.abs((x1 - x0) * (y - y0) - (y1 - y0) * (x - x0)) / length)
-  const far = off.indexOf(Math.max(...off))
-  return off[far]! < 0.12 ? [list[0]!, list.at(-1)!] : [...simpler(list.slice(0, far + 1)), ...simpler(list.slice(far)).slice(1)]
-}
-
 /** A line drawn by hand, in a drawing of this size that scales to its box. */
 export function loopMap(code: string, f: Field, width: number, height: number, options: { r?: number; named?: boolean } = {}): WidgetNode {
   const l = lineByCode(code)!, shape = shapeOf(code, width, height), { stations, edges } = drawn(l), r = options.r ?? 4, paint = paintOf(code)
   const points = ([a, b]: [string, string]) => shape.edges[both(a, b)] ?? shape.edges[both(b, a)]!
-  const commands = (list: Point[]) => simpler(list).map(([x, y], i): ['M' | 'L', number, number] => [i ? 'L' : 'M', round(x), round(y)])
+  const commands = ([from, ...parts]: Track): PathCommand[] => [['M', round(from[0]), round(from[1])], ...parts.map((part): PathCommand => {
+    if (!isCurve(part)) return ['L', round(part[0]), round(part[1])]
+    const [[ax, ay], [bx, by], [x, y]] = part
+    return ['C', round(ax), round(ay), round(bx), round(by), round(x), round(y)]
+  })]
   const place = (station: string): Point => { const [x, y] = shape.at[station]!; return [round(x), round(y)] }
   const mark = (station: string) => markOf(f, 's', stations.indexOf(station))
   return modify(scene([width, height], [
