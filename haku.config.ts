@@ -7,8 +7,11 @@ import arrivalsWidget from './src/index.ts'
 export default defineExtension({
   id: 'satorusaka.sgbus',
   title: 'Singapore bus arrivals',
+  description: 'Live arrival times for the bus stops you choose, from LTA DataMall.',
+  icon: 'directions_bus',
+  iconFile: 'icon.png',
   repository: 'satorusaka/haku-sg-bus-arrivals',
-  version: '2.5.0',
+  version: '2.6.0',
   widgets: [arrivalsWidget, departuresWidget, favouritesWidget],
   capabilities: [arrivals],
   // The integration's Settings tab (2.3.0): the key, a location to sort stops by, and the stops, which the module
