@@ -14,7 +14,7 @@ Each widget has a **Favourites** setting per tile: drag services from the stop's
 
 On the board, the next bus leads under a **Next bus** label. On Bus departures and Favourite buses, rows that run past the tile loop upward like the marquee (pinned favourites stay put); under reduced motion, and on the board, lists fit what they can and say "N more services". Each row has the service, where it goes (a loop arrow before a loop service's turning point; a name too long for its space loops like iOS's marquee), how crowded the bus is as three segments in LTA's colours (one green for seats, two amber for standing, three red for limited standing), minutes to the next bus (rounded down; under a minute reads **Arr**), and the bus after as a bare number (with "min" under the hero). Times from the timetable rather than GPS are faded. Services with no time stay at the bottom, dimmed, with an icon: an hourglass while the service runs with no estimate, a no-entry sign outside its hours. The last bus of the night carries a moon icon.
 
-2.5.0 is the first version for Haku 0.1.0, and earlier versions can’t be installed on it. The extension ships a runtime module, so Haku runs it in its own sandbox and you don't need to run anything else.
+2.6.0 has its own icon and needs a Haku version newer than 0.1.0. On Haku 0.1.0, use 2.5.0; earlier versions can’t be installed on it. The extension ships a runtime module, so Haku runs it in its own sandbox and you don't need to run anything else.
 
 ## Your LTA key
 
@@ -22,7 +22,7 @@ Every household uses its own LTA DataMall account key. Request one at [LTA DataM
 
 ## Set it up
 
-1. **Install the extension** in Studio from `satorusaka/haku-sg-bus-arrivals`, version `2.5.0`. Studio shows what its code may do and asks you to **Install and allow**:
+1. **Install the extension** in Studio from `satorusaka/haku-sg-bus-arrivals`, version `2.6.0`. Studio shows what its code may do and asks you to **Install and allow**:
    - connects only to `datamall2.mytransport.sg`, which is also the only place your key goes;
    - uses a location you choose, if any, to sort bus stops by distance (you can switch it to approximate on the connection's page);
    - keeps up to 2 MB: the stop list and the timetable for your stops.
