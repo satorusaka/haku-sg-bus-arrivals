@@ -1,0 +1,221 @@
+{
+  "name": "satorusaka.sgbus.trains.v1",
+  "report": {
+    "type": "object",
+    "required": [
+      "state",
+      "count",
+      "more",
+      "lines",
+      "others",
+      "alert",
+      "updatedAt"
+    ],
+    "properties": {
+      "state": {
+        "type": "string",
+        "maxLength": 8,
+        "enum": [
+          "ok",
+          "notice",
+          "delay",
+          "down"
+        ]
+      },
+      "count": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9
+      },
+      "more": {
+        "type": "string",
+        "maxLength": 16,
+        "nullable": true
+      },
+      "lines": {
+        "type": "array",
+        "maxItems": 9,
+        "items": {
+          "type": "object",
+          "required": [
+            "code",
+            "name",
+            "status",
+            "short",
+            "detail"
+          ],
+          "properties": {
+            "code": {
+              "type": "string",
+              "maxLength": 4,
+              "nullable": false
+            },
+            "name": {
+              "type": "string",
+              "maxLength": 32,
+              "nullable": false
+            },
+            "status": {
+              "type": "string",
+              "maxLength": 8,
+              "enum": [
+                "ok",
+                "notice",
+                "delay",
+                "down"
+              ]
+            },
+            "short": {
+              "type": "string",
+              "maxLength": 12,
+              "nullable": false
+            },
+            "detail": {
+              "type": "string",
+              "maxLength": 80,
+              "nullable": true
+            }
+          }
+        }
+      },
+      "others": {
+        "type": "array",
+        "maxItems": 8,
+        "items": {
+          "type": "object",
+          "required": [
+            "code",
+            "name",
+            "status",
+            "short",
+            "detail"
+          ],
+          "properties": {
+            "code": {
+              "type": "string",
+              "maxLength": 4,
+              "nullable": false
+            },
+            "name": {
+              "type": "string",
+              "maxLength": 32,
+              "nullable": false
+            },
+            "status": {
+              "type": "string",
+              "maxLength": 8,
+              "enum": [
+                "ok",
+                "notice",
+                "delay",
+                "down"
+              ]
+            },
+            "short": {
+              "type": "string",
+              "maxLength": 12,
+              "nullable": false
+            },
+            "detail": {
+              "type": "string",
+              "maxLength": 80,
+              "nullable": true
+            }
+          }
+        }
+      },
+      "alert": {
+        "type": "object",
+        "nullable": true,
+        "required": [
+          "code",
+          "name",
+          "status",
+          "big",
+          "unit",
+          "short",
+          "stretch",
+          "towards",
+          "cause",
+          "since",
+          "bus",
+          "shuttle",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 4,
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 32,
+            "nullable": false
+          },
+          "status": {
+            "type": "string",
+            "maxLength": 8,
+            "enum": [
+              "ok",
+              "notice",
+              "delay",
+              "down"
+            ]
+          },
+          "big": {
+            "type": "string",
+            "maxLength": 16,
+            "nullable": false
+          },
+          "unit": {
+            "type": "string",
+            "maxLength": 4,
+            "nullable": true
+          },
+          "short": {
+            "type": "string",
+            "maxLength": 12,
+            "nullable": false
+          },
+          "stretch": {
+            "type": "string",
+            "maxLength": 80,
+            "nullable": true
+          },
+          "towards": {
+            "type": "string",
+            "maxLength": 32,
+            "nullable": true
+          },
+          "cause": {
+            "type": "string",
+            "maxLength": 60,
+            "nullable": true
+          },
+          "since": {
+            "type": "string",
+            "maxLength": 32,
+            "nullable": true
+          },
+          "bus": {
+            "type": "boolean"
+          },
+          "shuttle": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 400,
+            "nullable": true
+          }
+        }
+      },
+      "updatedAt": {
+        "type": "string",
+        "maxLength": 32
+      }
+    }
+  },
+  "actions": {}
+}

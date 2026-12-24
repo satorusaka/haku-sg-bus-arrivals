@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { startModule } from 'haku-sdk/testing'
 import { boardReport } from '../runtime/board.mjs'
-import { arrivals } from '../src/capability.ts'
+import { arrivals, trainLineMap, trains } from '../src/capability.ts'
 import { arrival, routes as fixtureRoutes, services as fixtureServices, stops as fixtureStops } from './fixtures/lta.mjs'
 
 const home = { latitude: 1.3246, longitude: 103.9035, timeZone: 'Asia/Singapore' }
@@ -37,11 +37,15 @@ function dataMall({ url }) {
     case 'v3/BusArrival': return Response.json(stop === '83139' ? arrival : { BusStopCode: stop, Services: [] })
     case 'BusStops': return Response.json(page(stops, url))
     case 'BusRoutes': return Response.json(page(routes, url))
+    case 'TrainServiceAlerts': return Response.json({ value: { Status: 1, AffectedSegments: [], Message: [] } })
     case 'BusServices': return Response.json(page(services, url))
     default: return new Response('', { status: 404 })
   }
 }
 const datasets = module => module.requests.map(({ url }) => url.pathname.split('/').pop())
+/** What the module lists or reports for bus stops, without the trains it always has. */
+const isTrain = ({ key }) => key === 'trains' || key.startsWith('train-line.')
+const stopsOnly = list => list.filter(item => !isTrain(item))
 const loaded = module => module.logs.some(({ message }) => message.includes('Timetable loaded'))
 /** CPU of the slowest call to a handler. */
 const cpu = (module, handler) => Math.max(...module.calls.filter(call => call.handler === handler).map(call => call.cpuMs))
@@ -57,14 +61,14 @@ test('the module lists the stops the Owner added, in their order, and reports bo
   const store = new Map()
   {
     await using module = await start({ store })
-    const listed = await module.catalog()
+    const listed = stopsOnly(await module.catalog())
     assert.deepEqual(listed.map(resource => [resource.key, resource.order]), [['83139', 0], ['83131', 1], ['82009', 2]])
     assert.match(listed[0].label, /^Blk 101 · 83139 · \d+ m$/)
     assert.ok(module.requests.every(({ headers }) => headers.accountkey === testKey), 'LTA gets the household’s own key')
     assert.ok(datasets(module).filter(name => name === 'BusStops').length >= 11, 'every page of stops')
 
     // The timetable loads over several refreshes.
-    assert.equal((await module.refresh()).length, 3)
+    assert.equal(stopsOnly(await module.refresh()).length, 3)
     for (let tick = 0; tick < 20 && !loaded(module); tick++) await module.refresh()
     assert.ok(loaded(module), JSON.stringify(module.logs))
     const board = (await module.refresh()).find(report => report.key === '83139').value
@@ -89,7 +93,7 @@ test('the module lists the stops the Owner added, in their order, and reports bo
 
   // A restart reads the saved stops and timetable instead of loading them again.
   await using again = await start({ store })
-  assert.equal((await again.catalog()).length, 3)
+  assert.equal(stopsOnly(await again.catalog()).length, 3)
   assert.equal((await again.refresh(['83139']))[0].value.stop.code, '83139')
   assert.deepEqual([...new Set(datasets(again))], ['BusArrival'])
 })
@@ -98,7 +102,7 @@ test('a new connection has no stops; the search finds them by name or code, near
   const store = new Map()
   {
     await using module = await start({ store, stopCodes: [], place: { mode: 'none' } })
-    assert.deepEqual(await module.catalog(), [])
+    assert.deepEqual(stopsOnly(await module.catalog()), [])
     // No location: nothing until the Owner types, then matches by code or name.
     assert.deepEqual(await module.search('stops'), [])
     // Codes that start with what was typed come before names that only contain it.
@@ -123,18 +127,18 @@ test('a new connection has no stops; the search finds them by name or code, near
   {
     // A stop the Owner adds far away (10500) gets its board and its routes; one LTA doesn't have is left out.
     await using far = await start({ store, stopCodes: ['10500', '99999', '84009'] })
-    const listed = await far.catalog()
+    const listed = stopsOnly(await far.catalog())
     assert.deepEqual(listed.map(resource => [resource.key, resource.order]), [['10500', 0], ['84009', 1]])
     assert.match(listed[1].label, /^Bedok Int · 84009 · \d+(\.\d)? km$/)
     assert.ok(far.logs.some(({ message }) => message.includes('no stop 99999')), JSON.stringify(far.logs))
-    assert.deepEqual((await far.refresh()).map(report => [report.key, report.value.stop.code]), [['10500', '10500'], ['84009', '84009']])
+    assert.deepEqual(stopsOnly(await far.refresh()).map(report => [report.key, report.value.stop.code]), [['10500', '10500'], ['84009', '84009']])
     for (let tick = 0; tick < 20 && !loaded(far); tick++) await far.refresh(['84009'])
     const timetable = JSON.parse(store.get('timetable'))
     assert.ok(timetable.codes.includes('10500') && timetable.routes.some(row => row.BusStopCode === '10500'), 'routes for the added stop')
   }
   // Without a location a stop's name carries no distance.
   await using plain = await start({ store, stopCodes: ['84009'], place: { mode: 'none' } })
-  assert.deepEqual((await plain.catalog()).map(resource => resource.label), ['Bedok Int · 84009'])
+  assert.deepEqual(stopsOnly(await plain.catalog()).map(resource => resource.label), ['Bedok Int · 84009'])
 })
 
 test('catalog fails clearly on a key LTA turns down', async () => {
@@ -150,4 +154,33 @@ test('a stop keeps its board through two misses and reads as unavailable on the 
   const reports = []
   for (let tick = 0; tick < 3; tick++) reports.push(await module.refresh(['83139']))
   assert.deepEqual(reports, [[], [], [{ key: '83139', capability: arrivals.name, value: null }]])
+})
+
+test('the trains are listed after the stops, and one call to LTA answers for all of them', async () => {
+  const alerts = { value: {
+    Status: 2, AffectedSegments: [{ Line: 'NEL', Direction: 'HarbourFront', Stations: 'NE9,NE8,NE7,NE6', FreePublicBus: '', FreeMRTShuttle: '', MRTShuttleDirection: '' }], Message: [],
+  } }
+  let down = false
+  await using module = await start({ respond: request => {
+    if (!request.url.pathname.endsWith('TrainServiceAlerts')) return dataMall(request)
+    return down ? new Response('', { status: 503 }) : Response.json(alerts)
+  } })
+  const listed = await module.catalog()
+  assert.deepEqual(listed.map(({ order }) => order), listed.map((_, i) => i))
+  assert.deepEqual(listed.slice(3).map(({ label }) => label), ['All MRT and LRT lines', 'North South Line', 'East West Line', 'North East Line', 'Circle Line', 'Downtown Line',
+    'Thomson–East Coast Line', 'Bukit Panjang LRT', 'Sengkang LRT', 'Punggol LRT'])
+
+  const before = module.requests.length
+  const reports = await module.refresh(['trains', 'train-line.NEL', 'train-line.CCL'])
+  assert.deepEqual(datasets(module).slice(before).filter(name => name === 'TrainServiceAlerts'), ['TrainServiceAlerts'])
+  const [all, northEast, circle] = reports
+  assert.deepEqual([all.capability, all.value.state, all.value.alert.stretch], [trains.name, 'down', 'Boon Keng → Dhoby Ghaut'])
+  assert.deepEqual([northEast.capability, northEast.value.status, circle.value.status], [trainLineMap.name, 'down', 'ok'])
+
+  // Trouble reading the trains leaves the buses alone.
+  down = true
+  const later = []
+  for (let tick = 0; tick < 3; tick++) later.push(await module.refresh(['83139', 'trains']))
+  assert.deepEqual(later.map(list => list.filter(isTrain)), [[], [], [{ key: 'trains', capability: trains.name, value: null }]])
+  assert.ok(later.every(list => stopsOnly(list)[0].value.stop.code === '83139'))
 })

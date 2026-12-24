@@ -1,0 +1,700 @@
+{
+  "name": "satorusaka.sgbus.train-line.v1",
+  "report": {
+    "type": "object",
+    "required": [
+      "code",
+      "name",
+      "status",
+      "word",
+      "short",
+      "from",
+      "to",
+      "toName",
+      "stretch",
+      "between",
+      "since",
+      "bus",
+      "shuttle",
+      "message",
+      "loop",
+      "stations",
+      "first",
+      "last",
+      "located",
+      "spans",
+      "marks",
+      "rows",
+      "updatedAt"
+    ],
+    "properties": {
+      "code": {
+        "type": "string",
+        "maxLength": 4,
+        "nullable": false
+      },
+      "name": {
+        "type": "string",
+        "maxLength": 32,
+        "nullable": false
+      },
+      "status": {
+        "type": "string",
+        "maxLength": 8,
+        "enum": [
+          "ok",
+          "notice",
+          "delay",
+          "down"
+        ]
+      },
+      "word": {
+        "type": "string",
+        "maxLength": 12,
+        "nullable": false
+      },
+      "short": {
+        "type": "string",
+        "maxLength": 12,
+        "nullable": false
+      },
+      "from": {
+        "type": "string",
+        "maxLength": 32,
+        "nullable": true
+      },
+      "to": {
+        "type": "string",
+        "maxLength": 36,
+        "nullable": true
+      },
+      "toName": {
+        "type": "string",
+        "maxLength": 32,
+        "nullable": true
+      },
+      "stretch": {
+        "type": "string",
+        "maxLength": 80,
+        "nullable": true
+      },
+      "between": {
+        "type": "string",
+        "maxLength": 24,
+        "nullable": true
+      },
+      "since": {
+        "type": "string",
+        "maxLength": 32,
+        "nullable": true
+      },
+      "bus": {
+        "type": "boolean"
+      },
+      "shuttle": {
+        "type": "boolean"
+      },
+      "message": {
+        "type": "string",
+        "maxLength": 400,
+        "nullable": true
+      },
+      "loop": {
+        "type": "boolean"
+      },
+      "stations": {
+        "type": "string",
+        "maxLength": 16,
+        "nullable": false
+      },
+      "first": {
+        "type": "string",
+        "maxLength": 32,
+        "nullable": false
+      },
+      "last": {
+        "type": "string",
+        "maxLength": 32,
+        "nullable": false
+      },
+      "located": {
+        "type": "boolean"
+      },
+      "spans": {
+        "type": "object",
+        "required": [
+          "a0",
+          "a1",
+          "b0",
+          "b1"
+        ],
+        "properties": {
+          "a0": {
+            "type": "integer",
+            "minimum": -1,
+            "maximum": 40
+          },
+          "a1": {
+            "type": "integer",
+            "minimum": -1,
+            "maximum": 40
+          },
+          "b0": {
+            "type": "integer",
+            "minimum": -1,
+            "maximum": 40
+          },
+          "b1": {
+            "type": "integer",
+            "minimum": -1,
+            "maximum": 40
+          }
+        }
+      },
+      "marks": {
+        "type": "object",
+        "required": [
+          "g0",
+          "g1",
+          "g2"
+        ],
+        "properties": {
+          "g0": {
+            "type": "object",
+            "required": [
+              "s0",
+              "e0",
+              "s1",
+              "e1",
+              "s2",
+              "e2",
+              "s3",
+              "e3",
+              "s4",
+              "e4",
+              "s5",
+              "e5",
+              "s6",
+              "e6",
+              "s7",
+              "e7",
+              "s8",
+              "e8",
+              "s9",
+              "e9",
+              "s10",
+              "e10",
+              "s11",
+              "e11"
+            ],
+            "properties": {
+              "s0": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e0": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s1": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e1": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s2": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e2": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s3": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e3": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s4": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e4": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s5": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e5": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s6": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e6": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s7": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e7": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s8": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e8": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s9": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e9": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s10": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e10": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s11": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e11": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          },
+          "g1": {
+            "type": "object",
+            "required": [
+              "s12",
+              "e12",
+              "s13",
+              "e13",
+              "s14",
+              "e14",
+              "s15",
+              "e15",
+              "s16",
+              "e16",
+              "s17",
+              "e17",
+              "s18",
+              "e18",
+              "s19",
+              "e19",
+              "s20",
+              "e20",
+              "s21",
+              "e21",
+              "s22",
+              "e22",
+              "s23",
+              "e23"
+            ],
+            "properties": {
+              "s12": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e12": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s13": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e13": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s14": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e14": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s15": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e15": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s16": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e16": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s17": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e17": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s18": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e18": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s19": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e19": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s20": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e20": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s21": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e21": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s22": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e22": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s23": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e23": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          },
+          "g2": {
+            "type": "object",
+            "required": [
+              "s24",
+              "e24",
+              "s25",
+              "e25",
+              "s26",
+              "e26",
+              "s27",
+              "e27",
+              "s28",
+              "e28",
+              "s29",
+              "e29",
+              "s30",
+              "e30",
+              "s31",
+              "e31",
+              "s32",
+              "e32",
+              "s33",
+              "e33",
+              "s34",
+              "e34",
+              "s35",
+              "e35"
+            ],
+            "properties": {
+              "s24": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e24": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s25": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e25": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s26": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e26": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s27": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e27": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s28": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e28": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s29": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e29": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s30": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e30": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s31": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e31": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s32": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e32": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s33": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e33": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s34": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e34": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "s35": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "e35": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          }
+        }
+      },
+      "rows": {
+        "type": "array",
+        "maxItems": 8,
+        "items": {
+          "type": "object",
+          "required": [
+            "name",
+            "code",
+            "tone",
+            "up",
+            "down",
+            "dot",
+            "fork",
+            "branchUp",
+            "branchDown",
+            "branchDot"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "maxLength": 64,
+              "nullable": false
+            },
+            "code": {
+              "type": "string",
+              "maxLength": 4,
+              "nullable": true
+            },
+            "tone": {
+              "type": "string",
+              "maxLength": 8,
+              "enum": [
+                "normal",
+                "affected",
+                "quiet",
+                "fold"
+              ]
+            },
+            "up": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "down": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "dot": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "fork": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "branchUp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "branchDown": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "branchDot": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2
+            }
+          }
+        }
+      },
+      "updatedAt": {
+        "type": "string",
+        "maxLength": 32
+      }
+    }
+  },
+  "actions": {}
+}

@@ -1,19 +1,22 @@
 import { defineExtension } from 'haku-sdk/extension'
-import { arrivals } from './src/capability.ts'
+import { arrivals, trainLineMap, trains } from './src/capability.ts'
 import departuresWidget from './src/departures.ts'
 import favouritesWidget from './src/favourites.ts'
 import arrivalsWidget from './src/index.ts'
+import lineBoardWidget from './src/line-board.ts'
+import lineMapWidget from './src/line-map.ts'
+import trainStatusWidget from './src/train-status.ts'
 
 export default defineExtension({
   id: 'satorusaka.sgbus',
-  title: 'Singapore bus arrivals',
-  description: 'Live arrival times for the bus stops you choose, from LTA DataMall.',
+  title: 'Singapore buses and trains',
+  description: 'Live arrival times for the bus stops you choose, and how the MRT and LRT lines are running, from LTA DataMall.',
   icon: 'directions_bus',
   iconFile: 'icon.png',
   repository: 'satorusaka/haku-sg-bus-arrivals',
-  version: '2.6.0',
-  widgets: [arrivalsWidget, departuresWidget, favouritesWidget],
-  capabilities: [arrivals],
+  version: '2.7.0',
+  widgets: [arrivalsWidget, departuresWidget, favouritesWidget, lineBoardWidget, trainStatusWidget, lineMapWidget],
+  capabilities: [arrivals, trains, trainLineMap],
   // The integration's Settings tab (2.3.0): the key, a location to sort stops by, and the stops, which the module
   // searches. A new connection has no stops.
   settings: [
@@ -26,7 +29,7 @@ export default defineExtension({
   runtime: {
     module: 'runtime/module.mjs',
     refreshSeconds: 30,
-    network: [{ host: 'datamall2.mytransport.sg', purpose: 'Bus arrival times, stops and routes from LTA DataMall' }],
+    network: [{ host: 'datamall2.mytransport.sg', purpose: 'Bus arrival times, stops and routes, and train service alerts, from LTA DataMall' }],
     location: { precision: 'precise', purpose: 'Sorts bus stops by distance from the location you choose' },
     sendTo: { accountKey: ['datamall2.mytransport.sg'] },
     storageBytes: 2 * 1024 * 1024,

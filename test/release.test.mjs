@@ -5,8 +5,8 @@ import { test } from 'node:test'
 // `haku verify` checks that the release matches the source and that Haku accepts it. These are the promises to the Owner.
 const { widgets, connection, runtime } = JSON.parse(await readFile(new URL('../haku-extension.json', import.meta.url), 'utf8'))
 
-test('the release has three widgets and the Settings tab', () => {
-  assert.deepEqual(widgets.map(({ path }) => path), ['arrivals', 'departures', 'favourites'].map(name => `release/satorusaka.sgbus.${name}.widget.json`))
+test('the release has six widgets and the Settings tab', () => {
+  assert.deepEqual(widgets.map(({ path }) => path), ['arrivals', 'departures', 'favourites', 'trainmap', 'trains', 'trainstatus'].map(name => `release/satorusaka.sgbus.${name}.widget.json`))
   assert.equal(connection.household, true)
   assert.deepEqual(connection.settings.map(({ key, type, secret = false, required }) => [key, type, secret, required]), [
     ['accountKey', 'text', true, true], ['place', 'location', false, false], ['stops', 'choices', false, false],
