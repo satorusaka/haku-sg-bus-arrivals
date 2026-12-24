@@ -76,6 +76,10 @@ export const lines: Line[] = [
 
 export const lineByCode = (code: string): Line | undefined => lines.find(line => line.code === code)
 
+/** Which colour a line's track has, by number, so one drawing serves them all. The LRTs share the last. */
+export const tints = ['NSL', 'EWL', 'NEL', 'CCL', 'DTL', 'TEL', 'LRT']
+export const tintOf = (line: Line) => line.name.endsWith('LRT') ? tints.length - 1 : tints.indexOf(line.code)
+
 /** Other codes LTA uses for a line: its APIs disagree on the LRTs, and extensions have codes of their own. */
 export const aliases: Record<string, string> = {
   CGL: 'EWL', CEL: 'CCL', STL: 'SKL', SLRT: 'SKL', SWL: 'SKL', SEL: 'SKL', PTL: 'PGL', PLRT: 'PGL', PWL: 'PGL', PEL: 'PGL', BPLRT: 'BPL',
@@ -93,5 +97,7 @@ export function drawn(line: Line): { stations: string[]; edges: [string, string]
 export const maxDrawn = 36
 /** Where a station's (`s`) or track's (`e`) mark is in a report: in groups of twelve, as an object holds at most 32 fields. */
 export const markAt = (kind: 's' | 'e', i: number) => [`g${Math.floor(i / 12)}`, `${kind}${i}`] as const
+/** A ride over the whole line, back to the interchange a loop closes at: Circle ends at Promenade again, Sengkang passes itself twice. */
+export const ride = (line: Line): string[] => line.shape === 'loop' ? [line.edges[0]![0], ...line.edges.map(([, to]) => to)] : track(line)
 /** The stations on a straight line's own track, without a branch. */
 export const track = (line: Line): string[] => codesOf(line.stations).filter(code => !code.startsWith('CG'))

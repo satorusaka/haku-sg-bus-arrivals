@@ -90,13 +90,26 @@ test('a line’s map marks the stretch', () => {
   assert.deepEqual(hit, ['CC3', 'CC4', 'CC29', 'CC30', 'CC31', 'CC32', 'CC33', 'CC34'])
 })
 
+test('the taller list opens more of the line, for the loops too', () => {
+  const names = report => report.tallRows.map(({ name }) => name)
+  assert.deepEqual(names(line('NSL', 1, [])), ['Jurong East', '2 stations', 'Choa Chu Kang', '3 stations', 'Woodlands', '3 stations', 'Yishun', '3 stations', 'Bishan', '6 stations', 'Dhoby Ghaut', '3 stations', 'Marina South Pier'])
+  const nel = line('NEL', 2, [segment('NEL', 'NE9,NE8,NE7,NE6', 'HarbourFront')])
+  assert.equal(nel.tallRows.length, 14)
+  assert.deepEqual(nel.tallRows.filter(({ tone }) => tone === 'affected').map(({ name }) => name), ['Boon Keng', 'Farrer Park', 'Little India', 'Dhoby Ghaut'])
+  // Sengkang is a ride round the west loop, then the east one.
+  const west = line('SKL', 1, [], ['14:57:00', '1457hrs: SWL - Additional travelling time of 15 minutes on Seng Kang West LRT (West Loop).'])
+  assert.deepEqual([names(west)[0], names(west)[8], names(west).at(-1)], ['Sengkang', 'Sengkang', 'Sengkang'])
+  assert.deepEqual([west.tallRows[0].down, west.tallRows[8].up, west.tallRows[8].down], [2, 2, 1])
+})
+
 test('every line is whole: stations connect, and each fits its report', () => {
   assert.deepEqual(lines.map(({ stations }) => stations.length), [27, 35, 17, 33, 37, 29, 13, 14, 15])
   for (const entry of lines) {
     for (const { code } of entry.stations) assert.ok(between(entry, entry.stations[0].code, code).length, `${code} connects`)
     // Any stretch leaves at most eight rows that add up to the line.
     for (const from of entry.stations) for (const to of entry.stations) {
-      const { rows } = lineReport(entry.code, read(2, [segment(entry.code, between(entry, from.code, to.code).join(','))]), now)
+      const { rows, tallRows } = lineReport(entry.code, read(2, [segment(entry.code, between(entry, from.code, to.code).join(','))]), now)
+      assert.ok(tallRows.length <= 14 && tallRows.length > 2, `${from.code} to ${to.code}: ${tallRows.length} tall rows`)
       if (entry.shape === 'loop') { assert.equal(rows.length, 0); continue }
       assert.ok(rows.length <= 8 && rows.length > 2, `${from.code} to ${to.code}: ${rows.length} rows`)
       const counted = rows.reduce((sum, { code, name }) => sum + (code ? 1 : Number.parseInt(name)), 0)

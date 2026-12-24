@@ -1,7 +1,8 @@
 // The capabilities the runtime module reports, as LTA DataMall gives them: one bus stop's next buses, all the train lines,
 // and one train line. Haku registers them from the release's capability files, which `haku build` writes from these objects.
 
-import { markAt, maxDrawn } from '../runtime/lines.ts'
+import { markAt, maxDrawn, tints } from '../runtime/lines.ts'
+import { listRows, tallRows } from '../runtime/trains.ts'
 
 const instant = (nullable = false) => ({ type: 'string' as const, maxLength: 32, nullable })
 
@@ -111,12 +112,23 @@ const marks = Object.fromEntries(Array.from({ length: maxDrawn / 12 }, (_, group
   ]))
   return [`g${group}`, { type: 'object' as const, required: Object.keys(properties), properties }]
 }))
+/** Rows of the station list, `Row` in runtime/trains.ts. */
+const stationList = (maxItems: number) => ({
+  type: 'array' as const, maxItems,
+  items: {
+    type: 'object' as const, required: ['name', 'code', 'tone', 'up', 'down', 'dot', 'fork', 'branchUp', 'branchDown', 'branchDot'],
+    properties: {
+      name: word(64), code: word(4, true), tone: { type: 'string' as const, maxLength: 8, enum: ['normal', 'affected', 'quiet', 'fold'] },
+      up: level(2), down: level(2), dot: level(2), fork: level(2), branchUp: level(2), branchDown: level(2), branchDot: level(2),
+    },
+  },
+})
 /** One line with what its map needs: where the trouble is on the drawn track, and the stations that matter as rows. */
 export const trainLineMap = {
   name: 'satorusaka.sgbus.train-line.v1',
   report: {
     type: 'object' as const,
-    required: ['code', 'name', 'status', 'word', 'short', 'from', 'to', 'toName', 'stretch', 'between', 'since', 'bus', 'shuttle', 'message', 'loop', 'stations', 'first', 'last', 'located', 'spans', 'marks', 'rows', 'updatedAt'],
+    required: ['code', 'name', 'status', 'word', 'short', 'from', 'to', 'toName', 'stretch', 'between', 'since', 'bus', 'shuttle', 'message', 'loop', 'stations', 'first', 'last', 'located', 'spans', 'marks', 'tint', 'rows', 'tallRows', 'updatedAt'],
     properties: {
       code: word(4), name: word(32), status, word: word(12), short: word(12),
       /** The affected stretch: "Bishan", "→ Woodlands", "Woodlands", "Bishan → Woodlands" and "7 stops between". */
@@ -134,17 +146,10 @@ export const trainLineMap = {
       marks: {
         type: 'object' as const, required: Object.keys(marks), properties: marks,
       },
-      /** The station list on a straight line, `Row` in runtime/trains.ts. */
-      rows: {
-        type: 'array' as const, maxItems: 8,
-        items: {
-          type: 'object' as const, required: ['name', 'code', 'tone', 'up', 'down', 'dot', 'fork', 'branchUp', 'branchDown', 'branchDot'],
-          properties: {
-            name: word(64), code: word(4, true), tone: { type: 'string' as const, maxLength: 8, enum: ['normal', 'affected', 'quiet', 'fold'] },
-            up: level(2), down: level(2), dot: level(2), fork: level(2), branchUp: level(2), branchDown: level(2), branchDot: level(2),
-          },
-        },
-      },
+      /** The line's colour, a place in `tints`. */
+      tint: level(tints.length - 1),
+      /** The station list on a straight line, and a taller one for every line. */
+      rows: stationList(listRows), tallRows: stationList(tallRows),
       updatedAt: { type: 'string' as const, maxLength: 32 },
     },
   },

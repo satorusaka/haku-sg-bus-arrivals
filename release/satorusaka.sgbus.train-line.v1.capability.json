@@ -24,7 +24,9 @@
       "located",
       "spans",
       "marks",
+      "tint",
       "rows",
+      "tallRows",
       "updatedAt"
     ],
     "properties": {
@@ -614,9 +616,90 @@
           }
         }
       },
+      "tint": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 6
+      },
       "rows": {
         "type": "array",
         "maxItems": 8,
+        "items": {
+          "type": "object",
+          "required": [
+            "name",
+            "code",
+            "tone",
+            "up",
+            "down",
+            "dot",
+            "fork",
+            "branchUp",
+            "branchDown",
+            "branchDot"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "maxLength": 64,
+              "nullable": false
+            },
+            "code": {
+              "type": "string",
+              "maxLength": 4,
+              "nullable": true
+            },
+            "tone": {
+              "type": "string",
+              "maxLength": 8,
+              "enum": [
+                "normal",
+                "affected",
+                "quiet",
+                "fold"
+              ]
+            },
+            "up": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "down": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "dot": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "fork": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "branchUp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "branchDown": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "branchDot": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2
+            }
+          }
+        }
+      },
+      "tallRows": {
+        "type": "array",
+        "maxItems": 14,
         "items": {
           "type": "object",
           "required": [
