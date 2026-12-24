@@ -4,7 +4,7 @@
 // Two sources, and they don't overlap neatly. A disruption lists its stations (`AffectedSegments`), but how long it adds
 // and why is only in a sentence (`Message`). A minor delay is only a sentence. So the sentence is parsed, and shown as it
 // is whenever the parsing finds less than a stretch and a time.
-import { aliases, drawn, lineByCode, lines, markAt, maxDrawn, track } from './lines.ts'
+import { aliases, drawn, lineByCode, lines, markAt, maxDrawn, ride, tintOf, track } from './lines.ts'
 import type { Line } from './lines.ts'
 
 export type Status = 'ok' | 'notice' | 'delay' | 'down'
@@ -210,19 +210,24 @@ export function trainsReport(troubles: Trouble[], now: Date) {
   }
 }
 
+/** Whether another line stops here too. */
+const changes = (line: Line, code: string) => lines.some(other => other !== line && other.stations.some(({ name }) => name === nameOf(line, code)))
+
 /** One line of the station list: a station, or stations folded into one ("8 more affected"). Track above and below, and
  * the station's mark, are 0 none, 1 plain, 2 affected; `fork`, `branchUp`, `branchDown` and `branchDot` are the Changi branch's. */
 type Row = { name: string; code: string | null; tone: 'normal' | 'affected' | 'quiet' | 'fold'; up: number; down: number; dot: number; fork: number; branchUp: number; branchDown: number; branchDot: number }
-const maxRows = 8
+/** Rows in the station list, and in the taller one. */
+export const listRows = 8, tallRows = 14
 
 /**
- * The stations that matter in at most eight rows: the ends of the affected stretches, then their neighbours; with no
- * trouble, the line's ends and main interchanges. The rest fold into counts.
+ * The stations that matter in at most `max` rows: the ends of the affected stretches, then their neighbours; with no
+ * trouble, the line's ends and main interchanges. The rest fold into counts. The taller list goes on to open the
+ * longest folds, at an interchange where there is one.
  */
-export function stationRows(line: Line, hit: Set<string>, reverse = false): Row[] {
-  if (line.shape === 'loop') return []
+export function stationRows(line: Line, hit: Set<string>, reverse = false, max = listRows): Row[] {
+  const tall = max > listRows
   const branch = line.stations.some(station => station.code.startsWith('CG') && hit.has(station.code))
-  let order = track(line)
+  let order = ride(line)
   if (branch) order.splice(order.indexOf('EW4') + 1, 0, 'CG1', 'CG2')
   else if (reverse) order = order.reverse()
   const bad = order.map(code => hit.has(code))
@@ -246,15 +251,28 @@ export function stationRows(line: Line, hit: Set<string>, reverse = false): Row[
   const wanted: number[] = []
   if (branch) wanted.push(...['EW4', 'CG1', 'CG2'].map(code => order.indexOf(code)))
   for (const [a, b] of spans) wanted.push(a, b)
-  for (const [a, b] of spans) for (let step = 1; step < 6; step++) for (const i of [a + step, b - step]) if (i > a && i < b) wanted.push(i)
+  for (const [a, b] of spans) for (let step = 1; step < (tall ? 4 : 6); step++) for (const i of [a + step, b - step]) if (i > a && i < b) wanted.push(i)
   if (spans.length) for (let step = 1; step < 8; step++) for (const [a, b] of spans) wanted.push(a - step, b + step)
   else wanted.push(0, order.length - 1, ...line.key.map(code => order.indexOf(code)))
   const shown = new Set<number>()
-  for (const i of wanted) {
-    if (i < 0 || i >= order.length || shown.has(i)) continue
+  /** Shows a station if the list still fits. */
+  const show = (i: number) => {
+    if (i < 0 || i >= order.length || shown.has(i)) return false
     shown.add(i)
-    if (layout(shown).length > maxRows) shown.delete(i)
+    if (layout(shown).length <= max) return true
+    shown.delete(i)
+    return false
   }
+  wanted.forEach(show)
+  /** The longest fold's best station: the interchange nearest its middle, or the middle. */
+  const next = () => {
+    const folds = layout(shown).flatMap(item => 'at' in item ? [] : [item]).sort((a, b) => (b.to - b.from) - (a.to - a.from))
+    if (!folds[0]) return -1
+    const { from, to } = folds[0], middle = (from + to) / 2
+    const inside = order.map((_, i) => i).slice(from, to + 1).sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle))
+    return inside.find(i => changes(line, order[i]!)) ?? inside[0]!
+  }
+  if (tall) while (show(next())) { /* until the list is full */ }
 
   const name = (i: number) => nameOf(line, order[i]!)!
   /** The affected main track between two neighbours; the branch doesn't break it. */
@@ -319,13 +337,14 @@ export function lineReport(code: string, troubles: Trouble[], now: Date) {
   const [a = [-1, -1], b = [-1, -1]] = line.shape === 'straight' ? runs(line, hit) : []
   const main = track(line), count = hit.size - 2
   const order = (name: string | null | undefined) => main.indexOf(line.stations.find(station => station.name === name)?.code ?? '')
+  const reverse = order(t?.from) > order(t?.to) && order(t?.to) >= 0
   return {
     code, name: line.name, status: t?.status ?? 'ok', word: words[t?.status ?? 'ok'], short: t ? short(t) : 'Normal',
     from: t?.from ?? null, to: t?.to ? `${t.both ? '↔' : '→'} ${t.to}` : null, toName: t?.to ?? null, stretch: t?.stretch ?? null,
     between: t?.from && t.to ? count > 0 ? `${count} stop${count > 1 ? 's' : ''} between` : 'No stops between' : hit.size ? `${hit.size} station${hit.size > 1 ? 's' : ''}` : null,
     since: t?.since ?? null, bus: t?.bus ?? false, shuttle: t?.shuttle ?? false, message: t ? t.message ?? 'LTA gave no details' : null,
     loop: line.shape === 'loop', stations: `${line.stations.length} stations`, first: nameOf(line, main[0]!)!, last: nameOf(line, main.at(-1)!)!, located: hit.size > 0,
-    spans: { a0: a[0], a1: a[1], b0: b[0], b1: b[1] }, marks, rows: stationRows(line, hit, order(t?.from) > order(t?.to) && order(t?.to) >= 0),
+    spans: { a0: a[0], a1: a[1], b0: b[0], b1: b[1] }, marks, tint: tintOf(line), rows: line.shape === 'loop' ? [] : stationRows(line, hit, reverse), tallRows: stationRows(line, hit, reverse, tallRows),
     updatedAt: now.toISOString(),
   }
 }

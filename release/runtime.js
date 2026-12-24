@@ -188,6 +188,8 @@ var __module = (() => {
     { code: "PGL", name: "Punggol LRT", shape: "loop", stations: PGL, key: [], edges: [...chain(["PTC", ...codesOf(PGL, "PW")], true), ...chain(["PTC", ...codesOf(PGL, "PE")], true)] }
   ];
   var lineByCode = (code) => lines.find((line) => line.code === code);
+  var tints = ["NSL", "EWL", "NEL", "CCL", "DTL", "TEL", "LRT"];
+  var tintOf = (line) => line.name.endsWith("LRT") ? tints.length - 1 : tints.indexOf(line.code);
   var aliases = {
     CGL: "EWL",
     CEL: "CCL",
@@ -208,6 +210,7 @@ var __module = (() => {
   }
   var maxDrawn = 36;
   var markAt = (kind, i) => [`g${Math.floor(i / 12)}`, `${kind}${i}`];
+  var ride = (line) => line.shape === "loop" ? [line.edges[0][0], ...line.edges.map(([, to]) => to)] : track(line);
   var track = (line) => codesOf(line.stations).filter((code) => !code.startsWith("CG"));
 
   // runtime/trains.ts
@@ -415,11 +418,13 @@ var __module = (() => {
       updatedAt: now.toISOString()
     };
   }
-  var maxRows = 8;
-  function stationRows(line, hit, reverse = false) {
-    if (line.shape === "loop") return [];
+  var changes = (line, code) => lines.some((other) => other !== line && other.stations.some(({ name }) => name === nameOf(line, code)));
+  var listRows = 8;
+  var tallRows = 14;
+  function stationRows(line, hit, reverse = false, max = listRows) {
+    const tall = max > listRows;
     const branch = line.stations.some((station) => station.code.startsWith("CG") && hit.has(station.code));
-    let order = track(line);
+    let order = ride(line);
     if (branch) order.splice(order.indexOf("EW4") + 1, 0, "CG1", "CG2");
     else if (reverse) order = order.reverse();
     const bad = order.map((code) => hit.has(code));
@@ -448,20 +453,32 @@ var __module = (() => {
     const wanted = [];
     if (branch) wanted.push(...["EW4", "CG1", "CG2"].map((code) => order.indexOf(code)));
     for (const [a, b] of spans) wanted.push(a, b);
-    for (const [a, b] of spans) for (let step = 1; step < 6; step++) for (const i of [a + step, b - step]) if (i > a && i < b) wanted.push(i);
+    for (const [a, b] of spans) for (let step = 1; step < (tall ? 4 : 6); step++) for (const i of [a + step, b - step]) if (i > a && i < b) wanted.push(i);
     if (spans.length) for (let step = 1; step < 8; step++) for (const [a, b] of spans) wanted.push(a - step, b + step);
     else wanted.push(0, order.length - 1, ...line.key.map((code) => order.indexOf(code)));
     const shown = /* @__PURE__ */ new Set();
-    for (const i of wanted) {
-      if (i < 0 || i >= order.length || shown.has(i)) continue;
+    const show = (i) => {
+      if (i < 0 || i >= order.length || shown.has(i)) return false;
       shown.add(i);
-      if (layout(shown).length > maxRows) shown.delete(i);
+      if (layout(shown).length <= max) return true;
+      shown.delete(i);
+      return false;
+    };
+    wanted.forEach(show);
+    const next = () => {
+      const folds = layout(shown).flatMap((item) => "at" in item ? [] : [item]).sort((a, b) => b.to - b.from - (a.to - a.from));
+      if (!folds[0]) return -1;
+      const { from, to } = folds[0], middle = (from + to) / 2;
+      const inside = order.map((_, i) => i).slice(from, to + 1).sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle));
+      return inside.find((i) => changes(line, order[i])) ?? inside[0];
+    };
+    if (tall) while (show(next())) {
     }
     const name = (i) => nameOf(line, order[i]);
     const main = order.map((_, i) => i).filter((i) => !onBranch(i));
     const joined = (i, step) => {
-      const next = main[main.indexOf(i) + step];
-      return next === void 0 ? 0 : bad[i] && bad[next] ? 2 : 1;
+      const next2 = main[main.indexOf(i) + step];
+      return next2 === void 0 ? 0 : bad[i] && bad[next2] ? 2 : 1;
     };
     const items = layout(shown);
     return items.map((item, index2) => {
@@ -531,6 +548,7 @@ var __module = (() => {
     const [a = [-1, -1], b = [-1, -1]] = line.shape === "straight" ? runs(line, hit) : [];
     const main = track(line), count = hit.size - 2;
     const order = (name) => main.indexOf(line.stations.find((station) => station.name === name)?.code ?? "");
+    const reverse = order(t?.from) > order(t?.to) && order(t?.to) >= 0;
     return {
       code,
       name: line.name,
@@ -553,7 +571,9 @@ var __module = (() => {
       located: hit.size > 0,
       spans: { a0: a[0], a1: a[1], b0: b[0], b1: b[1] },
       marks,
-      rows: stationRows(line, hit, order(t?.from) > order(t?.to) && order(t?.to) >= 0),
+      tint: tintOf(line),
+      rows: line.shape === "loop" ? [] : stationRows(line, hit, reverse),
+      tallRows: stationRows(line, hit, reverse, tallRows),
       updatedAt: now.toISOString()
     };
   }

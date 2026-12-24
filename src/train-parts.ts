@@ -6,6 +6,8 @@ import { lines } from '../runtime/lines.ts'
 type Text = Parameters<typeof text>[0]
 type Justify = 'start' | 'center' | 'end' | 'between'
 export const words = (value: Text, size: number, weight: 'regular' | 'medium' = 'regular', max = 1) => text(value, 'body', { size, weight, lines: max, numerals: 'proportional' })
+/** One line with room for the tails of g and y, which a tight line cuts off. */
+export const roomy = (value: Text, size: number, weight: 'regular' | 'medium' = 'regular') => text(value, 'body', { size, weight, lines: 1, leading: 'normal', numerals: 'proportional' })
 export const secondary = (node: WidgetNode) => level(node, 'secondary')
 export const tertiary = (node: WidgetNode) => level(node, 'tertiary')
 export const row = (gap: number, justify: Justify, ...children: WidgetNode[]) => stack({ axis: 'horizontal', align: 'center', justify, gap }, ...children)

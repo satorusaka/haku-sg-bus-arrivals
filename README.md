@@ -20,9 +20,9 @@ On the board, the next bus leads under a **Next bus** label. On Bus departures a
 
 Three train widgets. They need no setup beyond the LTA key:
 
-- **Train lines** (2×2, 4×2, 4×4 and larger): all nine MRT and LRT lines, each normal, delayed or disrupted.
-- **Train status** (2×1, 2×2, 4×2, 4×4 and larger): quiet while every line runs normally. In trouble, the worst line leads with the delay, the stretch, LTA's message, and free buses and shuttles.
-- **Train line map** (2×2, 4×2, 4×4 and larger): one line you pick, drawn in its own shape, with the Changi branch, the Circle Line as LTA draws it and the LRT loops. The affected stretch turns LTA's warning yellow and the rest of the line dims.
+- **Train lines** (2×2, 2×4, 3×3, 4×2, 4×4): all nine MRT and LRT lines, each normal, delayed or disrupted.
+- **Train status** (2×1, 2×2, 4×2, 4×4): quiet while every line runs normally. In trouble, the worst line leads with the delay, the stretch, LTA's message, and free buses and shuttles.
+- **Train line map** (2×2, 4×2, 4×4, 4×6): one line you pick, drawn in its own shape, with the Changi branch, the Circle Line as LTA draws it and the LRT loops. The affected stretch turns LTA's warning yellow and the rest of the line dims. At 4×6 every line is a list of up to 14 stations.
 
 LTA sends alerts only when something is wrong, so "Normal" means LTA has no alert for the line. Minor delays come as a sentence, which the module reads for the line, the minutes and the stations; when it can't find a stretch, the widgets show LTA's sentence as it is. A message that names no line reads **Notice**. Messages older than a day are left out.
 
@@ -36,7 +36,7 @@ Every household uses its own LTA DataMall account key. Request one at [LTA DataM
 
 ## Set it up
 
-1. **Install the extension** in Studio from `satorusaka/haku-sg-bus-arrivals`, version `2.7.0`. Studio shows what its code may do and asks you to **Install and allow**:
+1. **Install the extension** in Studio from `satorusaka/haku-sg-bus-arrivals`, version `2.8.0`. Studio shows what its code may do and asks you to **Install and allow**:
    - connects only to `datamall2.mytransport.sg`, which is also the only place your key goes;
    - uses a location you choose, if any, to sort bus stops by distance (you can switch it to approximate on the connection's page);
    - keeps up to 2 MB: the stop list and the timetable for your stops.

@@ -1,5 +1,5 @@
-// Train lines (2.7.0): all nine MRT and LRT lines and how each is running.
-import { frame, layoutPriority, modify, paint, preview, repeatList, stack, when, widget, input } from 'haku-sdk/widgets'
+// Train lines (2.8.0): all nine MRT and LRT lines and how each is running.
+import { fixedSize, frame, layoutPriority, modify, paint, preview, repeatList, stack, when, widget, input } from 'haku-sdk/widgets'
 import type { WidgetNode, WidgetRef } from 'haku-sdk/widgets'
 import { readAlerts, trainsReport } from '../runtime/trains.ts'
 import { trains } from './capability.ts'
@@ -27,10 +27,20 @@ const full = (item: Item): WidgetNode => row(10, 'start', ...badge(item.code!, 1
     when(secondary(words(item.detail!, 11)), has(item.detail!))), frame({ width: 'fill' })),
   ...short(item, 'medium').map(node => modify(node, layoutPriority(1))))
 
-const base = widget('satorusaka.sgbus.trains', '1.0.0', 'Train lines', [t], {
-  '2x2..3x8': spread(6, row(0, 'start', ...summary(14)), repeatList(t.field('lines'), { limit: 9, columns: 3, gap: 4, item: cell })),
-  '4x2..8x3': spread(6, head, general, repeatList(t.field('lines'), { limit: 9, columns: 2, gap: 5, item: pair })),
-  '4x4..8x8': spread(8, head, general, repeatList(t.field('lines'), { limit: 9, gap: 6, justify: 'between', fill: true, item: full })),
+/** The status where there is just room for "No service". */
+const small = (item: Item) => [
+  when(tertiary(words(item.short!, 11)), is(item.status!, 'ok')), when(modify(words(item.short!, 11, 'medium'), fixedSize()), isNot(item.status!, 'ok')),
+]
+/** The line over its status, for a grid of three by three. */
+const block = (item: Item): WidgetNode => modify(stack({ axis: 'vertical', align: 'center', justify: 'start', gap: 4 }, ...badge(item.code!, 26), ...small(item)), frame({ width: 'fill' }))
+const slim = (item: Item): WidgetNode => row(5, 'between', row(5, 'start', ...badge(item.code!, 18), ...sign(item.status!, 13)), ...small(item))
+
+const base = widget('satorusaka.sgbus.trains', '1.1.0', 'Train lines', [t], {
+  '2x2': spread(6, row(0, 'start', ...summary(14)), repeatList(t.field('lines'), { limit: 9, columns: 3, gap: 4, item: cell })),
+  '2x4': spread(8, row(0, 'start', ...summary(14)), repeatList(t.field('lines'), { limit: 9, gap: 4, justify: 'between', fill: true, item: slim })),
+  '3x3': spread(10, head, repeatList(t.field('lines'), { limit: 9, columns: 3, gap: 15, item: block })),
+  '4x2': spread(6, head, general, repeatList(t.field('lines'), { limit: 9, columns: 2, gap: 5, item: pair })),
+  '4x4': spread(8, head, general, repeatList(t.field('lines'), { limit: 9, gap: 6, justify: 'between', fill: true, item: full })),
 }, {}, palette)
 
 export default preview(base, { reports: { trains: trainsReport(readAlerts(sampleAlerts.northEast, sampleNow), sampleNow) }, at: '2026-12-12T18:09:30', zone: 'Asia/Singapore' })

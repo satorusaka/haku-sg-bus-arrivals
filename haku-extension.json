@@ -5,7 +5,7 @@
   "description": "Live arrival times for the bus stops you choose, and how the MRT and LRT lines are running, from LTA DataMall.",
   "icon": "directions_bus",
   "repository": "satorusaka/haku-sg-bus-arrivals",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "compatibility": {
     "serverMajor": 1
   },
@@ -29,15 +29,15 @@
     },
     {
       "path": "release/satorusaka.sgbus.trainmap.widget.json",
-      "sha256": "fb140d15dbf0e0511174b6754e815e67a4ea3e0b19c13e03332883578bbaefac"
+      "sha256": "37e9dbcefbcd0e7c9b024c1eb66869c4c0c57a1e849d983b4f42aec230c650da"
     },
     {
       "path": "release/satorusaka.sgbus.trains.widget.json",
-      "sha256": "7c1439a63ac46f82dcb81e2795a597e85c041ece49858f66902faea21d4d647b"
+      "sha256": "a9f0cc555e6384dd474c51ca8a740e8fcf567892808eef4350d84c5a344c7604"
     },
     {
       "path": "release/satorusaka.sgbus.trainstatus.widget.json",
-      "sha256": "4fb5dd30f31b09af6452bd778ab0206d0a9344759129d0d3623823301f9eb7eb"
+      "sha256": "e2834f45ae4ac37463cc05e2a2cf114ae13163fc592348fc066d9f2156af2140"
     }
   ],
   "capabilities": [
@@ -47,7 +47,7 @@
     },
     {
       "path": "release/satorusaka.sgbus.train-line.v1.capability.json",
-      "sha256": "9e1327731bcf7b6638db202aec258d36c9b4ac251d8debcb8c8e3bdb167cd012"
+      "sha256": "55c5030cd2ed10ff4b7b16369154d3762d8b322228c0f4f1c2b28de74241461f"
     },
     {
       "path": "release/satorusaka.sgbus.trains.v1.capability.json",
@@ -88,7 +88,7 @@
   "runtime": {
     "module": {
       "path": "release/runtime.js",
-      "sha256": "ad523c5935f9be7bb86e14ed3eba77d6ef97c79a7a763c7072f60fe0d284209d"
+      "sha256": "c3bc71074f941528c971d99931a459566d6ee8712b33839460ff250e69d9dd47"
     },
     "refreshSeconds": 30,
     "network": [
