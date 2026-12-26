@@ -1,8 +1,6 @@
 // Pieces the bus widgets share: the service row, minutes, crowding meters, icons for words, the favourite's star, the
 // header, the palette, the favourites setting and the made-up sample data. Each widget file builds its own layouts.
-import {
-  among, fitList, frame, icon, input, level, listSetting, marquee, modify, padding, paint, rect, scene, setting, stack, text, value, when,
-} from 'haku-sdk/widgets'
+import { among, fitList, frame, icon, input, joined, level, listSetting, marquee, modify, padding, paint, rect, scene, setting, stack, text, value, when } from 'haku-sdk/widgets'
 import type { WidgetNode, WidgetPredicate, WidgetRef } from 'haku-sdk/widgets'
 import { arrivals } from './capability.ts'
 
@@ -55,7 +53,7 @@ export function meter(s: Service, height: number): WidgetNode[] {
 /** Minutes to the next bus, rounded down, Arr under a minute, with a small "min". Faded from the timetable. */
 export function minutes(s: Service, size: number, weight: 'regular' | 'medium' = 'medium', unit = 'min'): WidgetNode[] {
   const shown = (ink: 'primary' | 'tertiary') => value(s.next, {
-    format: 'minutes', words: { zero: 'Arr' }, unit, unitStyle: 'compact', fallback: '—', level: ink,
+    format: 'duration', direction: 'until', style: 'minutes', words: { zero: 'Arr' }, unit, unitStyle: 'compact', fallback: '—', level: ink,
     typography: type(size, weight), unitTypography: { size: Math.max(10, Math.round(size * 0.55)), weight: 'regular' },
   })
   return [when(shown('primary'), ok(s), is(s.nextLive, true)), when(shown('tertiary'), ok(s), is(s.nextLive, false))]
@@ -67,7 +65,7 @@ export function minutes(s: Service, size: number, weight: 'regular' | 'medium' =
  */
 export function then(s: Service, size: number, unit = false): WidgetNode[] {
   const shown = (live: boolean) => value(s.then, {
-    format: 'minutes', words: { zero: 'Arr' }, fallback: '—', level: live ? 'secondary' : 'tertiary', typography: type(size),
+    format: 'duration', direction: 'until', style: 'minutes', words: { zero: 'Arr' }, fallback: '—', level: live ? 'secondary' : 'tertiary', typography: type(size),
     ...(unit ? { unit: 'min', unitStyle: 'compact' as const, unitTypography: { size: 10, weight: 'regular' as const } } : {}),
   })
   return [when(shown(true), ok(s), is(s.thenLive, true)), when(shown(false), ok(s), is(s.thenLive, false))]
@@ -144,7 +142,7 @@ export const list = (source: WidgetRef, options: RowOptions & { air?: number; em
   ...(options.scroll ? { overflow: 'scroll' as const } : {}),
   row: item => options.air ? modify(column(0, row(item, options)), padding({ horizontal: 0, vertical: options.air })) : column(0, row(item, options)),
   ...(options.pin ? { pin: (item: Service) => [favourite(item)] } : {}),
-  remainderNoun: { one: 'service', other: 'services' },
+  remainder: more('service', 'services'),
   empty: level(text(options.empty ?? 'No services', 'label', type(13)), 'tertiary'),
 })
 
@@ -187,3 +185,10 @@ export function sample() {
 }
 /** The preview's favourites. */
 export const sampleSettings = { favourites: ['858', '85'] }
+
+/** "2 more services": the line for the rows that don't fit. Haku can't always tell how many. */
+export const more = (one: string, other: string) => ({ text: words, count }: Readonly<Record<'text' | 'count', WidgetRef>>) => {
+  const line = (noun?: string) => text(noun ? joined(' ', words, noun) : words, 'label', { size: 11, leading: 'tight', numerals: 'proportional' })
+  return stack({ axis: 'horizontal', align: 'center', justify: 'start', gap: 0 },
+    when(line(one), { field: count, equals: 1 }), when(line(other), { field: count, above: 1 }), when(line(), { field: count, present: false }))
+}

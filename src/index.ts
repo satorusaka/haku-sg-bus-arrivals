@@ -36,7 +36,7 @@ function hero(deck = false, labelled = true): WidgetNode {
 
 const board = (options: { then?: boolean } = {}) => list(a.field('later'), { ...options, empty: 'No other services' })
 
-const base = widget('satorusaka.sgbus.arrivals', '2.5.0', 'Bus arrivals', [a], {
+const base = widget('satorusaka.sgbus.arrivals', '2.5.1', 'Bus arrivals', [a], {
   // Ranges (2.4.0, Haku doc 36): every size from 4×2 up, the board showing as many services as fit.
   '4x2..8x2': column(6, header('label'), hero(false, false), rule(), board({ then: true })),
   '4x3..5x8': column(8, header(), hero(), rule(), board({ then: true })),

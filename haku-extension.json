@@ -5,11 +5,12 @@
   "description": "Live arrival times for the bus stops you choose, and how the MRT and LRT lines are running, from LTA DataMall.",
   "icon": "directions_bus",
   "repository": "satorusaka/haku-sg-bus-arrivals",
-  "version": "2.8.0",
+  "version": "2.8.1",
   "compatibility": {
-    "serverMajor": 1
+    "serverMajor": 1,
+    "haku": "0.2.0"
   },
-  "sdk": "0.2.1",
+  "sdk": "0.6.0",
   "iconFile": {
     "path": "release/icon.png",
     "sha256": "bbb16dd048cf11a5f5d38ad30056307a928419180f30656072f59ae31d6a8bbd"
@@ -17,15 +18,15 @@
   "widgets": [
     {
       "path": "release/satorusaka.sgbus.arrivals.widget.json",
-      "sha256": "e3729731d32ef4ee0af1ee1af62592b788b44e352bb2d8f5888b299b351a9452"
+      "sha256": "19c0cc56010a27e3a9cb5982c774da3b72286c09c5aa0f6fe4212825d50ca567"
     },
     {
       "path": "release/satorusaka.sgbus.departures.widget.json",
-      "sha256": "b3b92b7a8c5f329ee28a79a7a3dd8ff871b58e4ac6cdd6ae3071841f57f579d3"
+      "sha256": "47a6b59deb96b94422e7e4011368597c4c6b96d679dfc5de7dd4206a8a8173a1"
     },
     {
       "path": "release/satorusaka.sgbus.favourites.widget.json",
-      "sha256": "8c38b46d57c57939e3b91bffe3d3e74488888c069c1e6329b693b9b918a12b3b"
+      "sha256": "ed27b46ddf73bf9f9e3e0bbd8ee8398159bc10035be113853bb3f0009ebc140b"
     },
     {
       "path": "release/satorusaka.sgbus.trainmap.widget.json",
