@@ -2,7 +2,7 @@
 import { fitList, frame, level, modify, padding, preview, stack, text, when, widget } from 'haku-sdk/widgets'
 import type { WidgetNode } from 'haku-sdk/widgets'
 import {
-  a, after, column, destination, destinationLine, favourite, grow, header, meter, minutes, noTime, ok, palette, sample, sampleSettings, serviceNo,
+  a, after, column, destination, destinationLine, favourite, grow, header, meter, minutes, more, noTime, ok, palette, sample, sampleSettings, serviceNo,
   settings, type,
 } from './parts.ts'
 import type { Service } from './parts.ts'
@@ -32,7 +32,7 @@ function mini(s: Service, wide: boolean, size = 24): WidgetNode {
 const favourites = (wide: boolean, size = 24) => fitList(services, {
   limit: 36, filter: item => [favourite(item)], overflow: 'scroll',
   row: item => modify(column(0, mini(item, wide, size)), padding({ horizontal: 0, vertical: 2 })),
-  remainderNoun: { one: 'favourite', other: 'favourites' },
+  remainder: more('favourite', 'favourites'),
   empty: noFavourites('Add favourite services in the widget settings'),
 })
 
@@ -43,7 +43,7 @@ const single = stack({ axis: 'vertical', align: 'stretch', justify: 'center', ga
     empty: noFavourites('No favourites set', 11),
   })))
 
-const base = widget('satorusaka.sgbus.favourites', '2.5.0', 'Favourite buses', [a], {
+const base = widget('satorusaka.sgbus.favourites', '2.5.1', 'Favourite buses', [a], {
   '2x1': { root: single, padding: 'tight' },
   // Ranges (2.4.0, Haku doc 36): narrow tiles 2 to 3 wide, wide rows from 4.
   '2x2..3x8': column(6, header('none'), favourites(false, 20)),
