@@ -73,6 +73,8 @@ Needs Node 24. `npm install` brings [haku-sdk](https://github.com/satorusaka/Hak
 
 Data: contains information from LTA DataMall, made available under the [Singapore Open Data Licence](https://data.gov.sg/open-data-licence).
 
+The code is under the [MIT license](LICENSE). The data stays under LTA's terms.
+
 ## Release
 
 Bump `version` in `haku.config.ts` (and a widget's own version if it changed), run `npm run build`, `npm test` and `npm run verify`, commit, then publish a GitHub Release whose tag is `v<version>`. Haku lists versions from published GitHub Releases, so a bare tag isn't enough.
