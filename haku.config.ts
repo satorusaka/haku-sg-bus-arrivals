@@ -1,5 +1,6 @@
 import { defineExtension } from 'haku-sdk/extension'
 import { arrivals, trainLineMap, trains } from './src/capability.ts'
+import { complications } from './src/complications.ts'
 import departuresWidget from './src/departures.ts'
 import favouritesWidget from './src/favourites.ts'
 import arrivalsWidget from './src/index.ts'
@@ -14,9 +15,10 @@ export default defineExtension({
   icon: 'directions_bus',
   iconFile: 'icon.png',
   repository: 'satorusaka/haku-sg-bus-arrivals',
-  version: '2.8.1',
-  haku: '0.2.0',
+  version: '2.9.0',
+  haku: '0.3.0',
   widgets: [arrivalsWidget, departuresWidget, favouritesWidget, lineBoardWidget, trainStatusWidget, lineMapWidget],
+  complications,
   capabilities: [arrivals, trains, trainLineMap],
   // The integration's Settings tab (2.3.0): the key, a location to sort stops by, and the stops, which the module
   // searches. A new connection has no stops.

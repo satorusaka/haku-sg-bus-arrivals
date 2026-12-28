@@ -14,6 +14,8 @@ Each widget has a **Favourites** setting per tile: drag services from the stop's
 
 On the board, the next bus leads under a **Next bus** label. On Bus departures and Favourite buses, rows that run past the tile loop upward like the marquee (pinned favourites stay put); under reduced motion, and on the board, lists fit what they can and say "N more services". Each row has the service, where it goes (a loop arrow before a loop service's turning point; a name too long for its space loops like iOS's marquee), how crowded the bus is as three segments in LTA's colours (one green for seats, two amber for standing, three red for limited standing), minutes to the next bus (rounded down; under a minute reads **Arr**), and the bus after as a bare number (with "min" under the hero). Times from the timetable rather than GPS are faded. Services with no time stay at the bottom, dimmed, with an icon: an hourglass while the service runs with no estimate, a no-entry sign outside its hours. The last bus of the night carries a moon icon.
 
+Full pages can show the next bus at a stop, the state of all train lines, and one train line. **Only these buses** limits the next bus to the services you type, such as `858, 85`.
+
 ## Trains
 
 ![The three train widgets in the dark theme](mocks/trains/widgets-dark.png)
@@ -67,6 +69,7 @@ Needs Node 24. `npm install` brings [haku-sdk](https://github.com/satorusaka/Hak
 | `runtime/module.mjs` | The runtime module Haku runs in its sandbox; bundled into `release/runtime.js` |
 | `runtime/board.mjs` | LTA data to a stop's board |
 | `runtime/lines.ts`, `runtime/trains.ts` | The lines and their stations; LTA's train alerts to reports |
+| `src/complications.ts` | The small readings for full pages |
 | `release/`, `haku-extension.json` | What Haku installs. Generated: run `npm run build` |
 | `test/` | Tests and fixtures |
 | `docs/PLAN.md`, `mocks/` | The plan and the design directions |
