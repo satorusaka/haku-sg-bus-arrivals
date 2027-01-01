@@ -50,6 +50,13 @@ export function meter(s: Service, height: number): WidgetNode[] {
   })
 }
 
+/** The extension's own icons, drawn from Singapore's bus signs: one windscreen, or two for a double deck. */
+export const busIcons = { single: 'satorusaka.sgbus:bus_single_deck', double: 'satorusaka.sgbus:bus_double_deck' } as const
+/** Which bus is coming, as an icon. LTA's bendy buses have one deck, so they share the single-deck icon. */
+export const deckIcon = (s: Service, size: number): WidgetNode[] =>
+  ([['Single deck', busIcons.single], ['Double deck', busIcons.double], ['Bendy', busIcons.single]] as const)
+    .map(([deck, name]) => when(level(icon(name, deck, size), 'secondary'), ok(s), is(s.deck, deck)))
+
 /** Minutes to the next bus, rounded down, Arr under a minute, with a small "min". Faded from the timetable. */
 export function minutes(s: Service, size: number, weight: 'regular' | 'medium' = 'medium', unit = 'min'): WidgetNode[] {
   const shown = (ink: 'primary' | 'tertiary') => value(s.next, {
@@ -123,7 +130,8 @@ export function row(s: Service, options: RowOptions = {}): WidgetNode {
   const size = options.size ?? 13
   // Minutes sit right-aligned in a fixed column, so every row's meter lines up whatever the number's width.
   const time = stack({ axis: 'horizontal', align: 'center', gap: 5 },
-    ...meter(s, Math.round(size * 0.7)),
+    // The narrowest tiles have no room for the deck beside the crowding.
+    ...(options.short ? [] : deckIcon(s, size + 1)), ...meter(s, Math.round(size * 0.7)),
     modify(stack({ axis: 'horizontal', justify: 'end', align: 'center', gap: 0, fill: true }, ...minutes(s, size), ...noTime(s, size + 1)), frame({ width: Math.round(size * 3.1) })))
   return stack({ axis: 'horizontal', align: 'center', justify: 'between', gap: 8, fill: true },
     numbered(s, size, Math.round(size * 3.3)),
@@ -165,9 +173,9 @@ export function sample() {
   const services = [
     s('858', 'Changi Airport', 0, 9, { deck: 'Double deck' }),
     s('969', 'Woodlands Int', 2, 14, { load: 'standing' }),
-    s('811', 'Yishun Ave 6', 4, 12, { loop: true }),
+    s('811', 'Yishun Ave 6', 4, 12, { loop: true, deck: 'Double deck' }),
     s('85', 'Punggol Temp Int', 6, 18, { load: 'full' }),
-    s('857', 'Bt Merah Int', 7, 21, { load: 'standing', thenLive: false }),
+    s('857', 'Bt Merah Int', 7, 21, { load: 'standing', thenLive: false, deck: 'Double deck' }),
     s('171', 'Bt Batok Int', 11, 25),
     s('39', 'Pasir Ris Int', 13, null, { load: 'standing', nextLive: false }),
     s('812', 'Yishun Ave 2', 17, 32, { loop: true, thenLive: false }),

@@ -71,6 +71,6 @@ const full = spread(6, head(20),
 /** Room for most of a line's stations, so every line is a list, the loops too. */
 const tall = spread(6, head(20), list('tallRows', tallRows), ...foot())
 
-const base = widget('satorusaka.sgbus.trainmap', '1.1.0', 'Train line map', [t], { '2x2': small, '4x2': strip, '4x4': full, '4x6': tall }, {}, palette)
+const base = widget('satorusaka.sgbus.trainmap', '1.2.0', 'Train line map', [t], { '2x2': small, '4x2': strip, '4x4': full, '4x6': tall }, {}, palette)
 
 export default preview(base, { reports: { line: lineReport('NEL', readAlerts(sampleAlerts.northEast, sampleNow), sampleNow)! }, at: '2026-12-12T18:09:30', zone: 'Asia/Singapore' })

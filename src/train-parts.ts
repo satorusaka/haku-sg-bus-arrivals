@@ -1,6 +1,7 @@
 // Pieces the train widgets share: line badges, LTA's warning yellow, signs and chips, and the made-up sample alerts.
 import { circle, frame, icon, level, line, modify, rect, scene, sceneText, stack, text, when } from 'haku-sdk/widgets'
 import type { WidgetNode, WidgetRef } from 'haku-sdk/widgets'
+import { busIcons } from './parts.ts'
 import { lines } from '../runtime/lines.ts'
 
 type Text = Parameters<typeof text>[0]
@@ -59,7 +60,7 @@ export const chip = (status: WidgetRef): WidgetNode[] => ([['down', 'Disruption'
 
 /** Free buses and shuttle trains' replacement buses, when LTA runs them. */
 export const help = (bus: WidgetRef, shuttle: WidgetRef, size = 12): WidgetNode[] => [
-  when(row(4, 'start', secondary(icon('directions_bus', 'Free bus', size + 3, true)), secondary(words('Free bus', size))), is(bus, true)),
+  when(row(4, 'start', secondary(icon(busIcons.single, 'Free bus', size + 3)), secondary(words('Free bus', size))), is(bus, true)),
   when(row(4, 'start', secondary(icon('airport_shuttle', 'Free shuttle', size + 3, true)), secondary(words('Shuttle', size))), is(shuttle, true)),
 ]
 

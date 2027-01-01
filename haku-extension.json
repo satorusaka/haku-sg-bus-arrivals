@@ -5,32 +5,36 @@
   "description": "Live arrival times for the bus stops you choose, and how the MRT and LRT lines are running, from LTA DataMall.",
   "icon": "directions_bus",
   "repository": "satorusaka/haku-sg-bus-arrivals",
-  "version": "2.9.0",
+  "version": "2.10.0",
   "compatibility": {
     "serverMajor": 1,
-    "haku": "0.3.0"
+    "haku": "0.4.0"
   },
   "sdk": "0.8.0",
   "iconFile": {
     "path": "release/icon.png",
     "sha256": "bbb16dd048cf11a5f5d38ad30056307a928419180f30656072f59ae31d6a8bbd"
   },
+  "icons": {
+    "path": "release/icons.json",
+    "sha256": "2423397e5af04d667c2066dac043d5d8753325d723555154a4bc630a76df0fe0"
+  },
   "widgets": [
     {
       "path": "release/satorusaka.sgbus.arrivals.widget.json",
-      "sha256": "19c0cc56010a27e3a9cb5982c774da3b72286c09c5aa0f6fe4212825d50ca567"
+      "sha256": "a168241d751f0419dbbbcb08a26900d2aff49e0ca4e6b2ee0ff63af2cc8595f6"
     },
     {
       "path": "release/satorusaka.sgbus.departures.widget.json",
-      "sha256": "47a6b59deb96b94422e7e4011368597c4c6b96d679dfc5de7dd4206a8a8173a1"
+      "sha256": "4d355411dea9fedee1813a3240d3cd93475e966a51b22ea226e436aafe7eb495"
     },
     {
       "path": "release/satorusaka.sgbus.favourites.widget.json",
-      "sha256": "ed27b46ddf73bf9f9e3e0bbd8ee8398159bc10035be113853bb3f0009ebc140b"
+      "sha256": "100b50b3b7713d3f53b499ed2703d196bf7ff99a9d1de8b48518b2cdb483c20c"
     },
     {
       "path": "release/satorusaka.sgbus.trainmap.widget.json",
-      "sha256": "37e9dbcefbcd0e7c9b024c1eb66869c4c0c57a1e849d983b4f42aec230c650da"
+      "sha256": "5d8bfb466506346c549a66ad2d77a81ada5eb8ea2e0b9e7ba4519b2c2e9a6d15"
     },
     {
       "path": "release/satorusaka.sgbus.trains.widget.json",
@@ -38,13 +42,13 @@
     },
     {
       "path": "release/satorusaka.sgbus.trainstatus.widget.json",
-      "sha256": "e2834f45ae4ac37463cc05e2a2cf114ae13163fc592348fc066d9f2156af2140"
+      "sha256": "9203a094986256b7a81db7305d1fccbbf7bbe638fe111cd9abfa81520332bc63"
     }
   ],
   "complications": [
     {
       "path": "release/satorusaka.sgbus.next-bus-reading.complication.json",
-      "sha256": "231ac88d2a245be7e91522f3ab83ed08e2b7f41e9a43254981fcc11f2ad1d259"
+      "sha256": "4000ed6543312e6f675db8292f9d3b064812e0873d5a470b2f5c3440f2a05df9"
     },
     {
       "path": "release/satorusaka.sgbus.train-line-reading.complication.json",

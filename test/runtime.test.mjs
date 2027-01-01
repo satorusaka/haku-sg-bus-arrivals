@@ -111,7 +111,7 @@ test('a new connection has no stops; the search finds them by name or code, near
     assert.ok(byCode.every(option => !option.meta && !option.group), JSON.stringify(byCode))
     assert.deepEqual((await module.search('stops', 'bedok int')).map(option => [option.value, option.label]), [['84009', 'Bedok Int']])
     assert.ok(cpu(module, 'options') < 250, `options CPU ${Math.round(cpu(module, 'options'))} ms`)
-    assert.deepEqual(await module.search('other', 'bedok'), [])
+    await assert.rejects(module.search('other', 'bedok'), /has no search/)
   }
   {
     // With a location: an empty search lists the nearest 50, nearest first, with how far each is.

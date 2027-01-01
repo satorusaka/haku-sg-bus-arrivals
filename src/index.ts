@@ -6,20 +6,19 @@
 import { icon, level, preview, rule, stack, text, when, widget } from 'haku-sdk/widgets'
 import type { WidgetNode, WidgetRef } from 'haku-sdk/widgets'
 import {
-  a, after, at, column, destinationLine, grow, header, is, list, meter, minutes, nextLabel, noTime, numbered, ok, palette, sample,
+  a, after, at, column, deckIcon, destinationLine, grow, header, is, list, meter, minutes, nextLabel, noTime, numbered, ok, palette, sample,
   sampleSettings, settings, type,
 } from './parts.ts'
 
 const first = at('first')
 
-function hero(deck = false, labelled = true): WidgetNode {
+function hero(labelled = true): WidgetNode {
   const s = first
   const quiet = (words: WidgetRef | string) => level(text(words, 'label', { ...type(11), lines: 1, numerals: 'proportional' }), 'secondary')
   // Load, deck and last bus right under the destination; a bigger number spans both lines, the minutes and the bus
   // after stack on the right.
   const details = stack({ axis: 'horizontal', align: 'center', justify: 'start', gap: 7 },
-    ...meter(s, 11),
-    ...(deck ? [when(quiet(s.deck), ok(s), { field: s.deck, present: true })] : []),
+    ...deckIcon(s, 15), ...meter(s, 11),
     when(stack({ axis: 'horizontal', align: 'center', gap: 3 },
       level(icon('bedtime', 'Last bus', 13), 'secondary'), quiet('Last bus')), ok(s), is(s.lastBus, true)),
   )
@@ -36,11 +35,11 @@ function hero(deck = false, labelled = true): WidgetNode {
 
 const board = (options: { then?: boolean } = {}) => list(a.field('later'), { ...options, empty: 'No other services' })
 
-const base = widget('satorusaka.sgbus.arrivals', '2.5.1', 'Bus arrivals', [a], {
+const base = widget('satorusaka.sgbus.arrivals', '2.6.0', 'Bus arrivals', [a], {
   // Ranges (2.4.0, Haku doc 36): every size from 4×2 up, the board showing as many services as fit.
-  '4x2..8x2': column(6, header('label'), hero(false, false), rule(), board({ then: true })),
+  '4x2..8x2': column(6, header('label'), hero(false), rule(), board({ then: true })),
   '4x3..5x8': column(8, header(), hero(), rule(), board({ then: true })),
-  '6x3..8x8': column(8, header(), hero(true), rule(), board({ then: true })),
+  '6x3..8x8': column(8, header(), hero(), rule(), board({ then: true })),
 }, settings, palette)
 
 export default preview(base, { reports: { arrivals: sample() }, settings: sampleSettings })

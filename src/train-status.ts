@@ -30,7 +30,7 @@ const more = when(tertiary(words(t.field('more'), 12)), has(t.field('more')))
 const since = when(value(a('since'), { format: 'time', level: 'tertiary', typography: { size: 13, weight: 'regular' } }), has(a('since')))
 const towards = (word: string, size: number) => when(secondary(words({ join: ' ', parts: [word, a('towards')] }, size)), has(a('towards')))
 
-const base = widget('satorusaka.sgbus.trainstatus', '1.1.0', 'Train status', [t], {
+const base = widget('satorusaka.sgbus.trainstatus', '1.2.0', 'Train status', [t], {
   '2x1': stack({ axis: 'horizontal', align: 'center', justify: 'start', gap: 9, fill: true },
     when(tick(26), ok), when(lead(0, words('All normal', 14, 'medium'), secondary(words('9 train lines', 11))), ok),
     when(lead(3, row(4, 'start', ...badge(a('code'), 16), ...sign(a('status'), 14), words(a('short'), 12, 'medium')),

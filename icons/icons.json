@@ -1,0 +1,18 @@
+{
+  "bus_single_deck": {
+    "label": "Single-deck bus",
+    "keywords": [
+      "bus",
+      "single decker",
+      "sbs"
+    ]
+  },
+  "bus_double_deck": {
+    "label": "Double-deck bus",
+    "keywords": [
+      "bus",
+      "double decker",
+      "sbs"
+    ]
+  }
+}

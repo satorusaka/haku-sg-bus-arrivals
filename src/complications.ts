@@ -2,7 +2,7 @@ import { concat, defineComplication, fmt, iconWhen, input, pick, setting, textSe
 import type { WidgetPredicate } from 'haku-sdk/widgets'
 import { lineReport, readAlerts, trainsReport } from '../runtime/trains.ts'
 import { arrivals, trainLineMap, trains as trainsCapability } from './capability.ts'
-import { sample } from './parts.ts'
+import { busIcons, sample } from './parts.ts'
 import { sampleAlerts, sampleNow } from './train-parts.ts'
 
 // The soonest bus at the stop, or the soonest of the services someone types, such as "858, 85".
@@ -17,9 +17,9 @@ const some = [{ field: next.count, above: 0 }]
 const wait = fmt.until(at!, { zero: 'Arr' })
 
 const nextBus = defineComplication({
-  key: 'satorusaka.sgbus.next-bus-reading', release: '1.0.0', title: 'Next bus', shape: 'inline', inputs: [stop], settings: busSettings, picks: [next],
+  key: 'satorusaka.sgbus.next-bus-reading', release: '1.1.0', title: 'Next bus', shape: 'inline', inputs: [stop], settings: busSettings, picks: [next],
   content: {
-    icon: 'directions_bus', text: fmt.when(some, concat(no!, ' · ', wait), 'No bus times'), label: stop.field('stop.name'),
+    icon: busIcons.single, text: fmt.when(some, concat(no!, ' · ', wait), 'No bus times'), label: stop.field('stop.name'),
     spoken: fmt.when(some, concat('Bus ', no!, ' at ', stop.field('stop.name'), ': ', wait), 'No bus times'), short: 'Next bus',
   },
   preview: { at: '2026-12-12T18:07:30', zone: 'Asia/Singapore', reports: { arrivals: sample() } },
