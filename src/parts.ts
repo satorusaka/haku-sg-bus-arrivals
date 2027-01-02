@@ -43,10 +43,11 @@ export const palette = {
 export function meter(s: Service, height: number): WidgetNode[] {
   return loads.map((load, index) => {
     const lit = index + 1
-    const bar = Math.round(height * 0.5 * 10) / 10, gap = Math.max(1.5, height * 0.22)
-    const width = Math.round((bar * 3 + gap * 2) * 10) / 10
-    const marks = [0, 1, 2].map(i => rect(i * (bar + gap), 0, bar, height, i < lit ? load : 'track', bar / 2))
-    return when(modify(scene([width, height], marks, { equivalent: loadNames[load] }), frame({ width, height })), ok(s), is(s.load, load))
+    // A pixel of room all round: the drawing's edge lands between screen pixels, which would shave the outer bars.
+    const room = 1, bar = height / 2, gap = Math.max(1.5, Math.round(height * 0.44) / 2)
+    const width = Math.ceil(bar * 3 + gap * 2 + room * 2), tall = height + room * 2
+    const marks = [0, 1, 2].map(i => rect(room + i * (bar + gap), room, bar, height, i < lit ? load : 'track', bar / 2))
+    return when(modify(scene([width, tall], marks, { equivalent: loadNames[load] }), frame({ width, height: tall })), ok(s), is(s.load, load))
   })
 }
 
@@ -129,7 +130,7 @@ export type RowOptions = { then?: boolean; short?: boolean; size?: number }
 export function row(s: Service, options: RowOptions = {}): WidgetNode {
   const size = options.size ?? 13
   // Minutes sit right-aligned in a fixed column, so every row's meter lines up whatever the number's width.
-  const time = stack({ axis: 'horizontal', align: 'center', gap: 5 },
+  const time = stack({ axis: 'horizontal', align: 'center', gap: 4 },
     // The narrowest tiles have no room for the deck beside the crowding.
     ...(options.short ? [] : deckIcon(s, size + 1)), ...meter(s, Math.round(size * 0.7)),
     modify(stack({ axis: 'horizontal', justify: 'end', align: 'center', gap: 0, fill: true }, ...minutes(s, size), ...noTime(s, size + 1)), frame({ width: Math.round(size * 3.1) })))

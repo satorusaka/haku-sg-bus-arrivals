@@ -22,15 +22,15 @@
   "widgets": [
     {
       "path": "release/satorusaka.sgbus.arrivals.widget.json",
-      "sha256": "a168241d751f0419dbbbcb08a26900d2aff49e0ca4e6b2ee0ff63af2cc8595f6"
+      "sha256": "3438b37cbf6b01ab741875a943c1221e7f68b955f71ebedf4ef86ff099d5a99b"
     },
     {
       "path": "release/satorusaka.sgbus.departures.widget.json",
-      "sha256": "4d355411dea9fedee1813a3240d3cd93475e966a51b22ea226e436aafe7eb495"
+      "sha256": "fafd0f739ec899ef3ba07ef91773fea2380295636bfd41ab3e30f6d835169a5e"
     },
     {
       "path": "release/satorusaka.sgbus.favourites.widget.json",
-      "sha256": "100b50b3b7713d3f53b499ed2703d196bf7ff99a9d1de8b48518b2cdb483c20c"
+      "sha256": "ba482237d2b42bff9b9cc9a2de93e9e6d6b1a186bf14540049f0d0951ad2cc03"
     },
     {
       "path": "release/satorusaka.sgbus.trainmap.widget.json",
